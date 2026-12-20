@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#E9EEF8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#05070F" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://drive.google.com https://*.googleusercontent.com; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
@@ -368,6 +368,11 @@ div.lb { background: rgba(6,8,16,.78); -webkit-backdrop-filter: blur(30px); back
   .card, .pcard, .xcard, .receipt, .login, .install, .xdash, nav, .btn, .icon-btn, .net, .toast { background: var(--glass-strong); }
 }
 @media (prefers-reduced-motion: reduce) { body::before { animation: none; } }
+
+/* Clean solid background (no gradient) */
+:root { --bg: #F2F2F7; --fill: rgba(120,128,150,.10); --card: rgba(255,255,255,.9); --glass: rgba(255,255,255,.82); --glass-strong: rgba(255,255,255,.94); --bar: rgba(255,255,255,.78); }
+@media (prefers-color-scheme: dark) { :root { --bg: #000000; --fill: rgba(255,255,255,.08); --card: rgba(34,36,44,.9); --glass: rgba(40,42,52,.72); --glass-strong: rgba(34,36,46,.92); --bar: rgba(28,30,40,.78); } }
+body::before { display: none; }
 </style>
 </head>
 <body>
