@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<script>try{var _t=JSON.parse(localStorage.getItem('ev_theme'));if(_t==='light'||_t==='dark')document.documentElement.dataset.theme=_t}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -373,6 +374,33 @@ div.lb { background: rgba(6,8,16,.78); -webkit-backdrop-filter: blur(30px); back
 :root { --bg: #F2F2F7; --fill: rgba(120,128,150,.10); --card: rgba(255,255,255,.9); --glass: rgba(255,255,255,.82); --glass-strong: rgba(255,255,255,.94); --bar: rgba(255,255,255,.78); }
 @media (prefers-color-scheme: dark) { :root { --bg: #000000; --fill: rgba(255,255,255,.08); --card: rgba(34,36,44,.9); --glass: rgba(40,42,52,.72); --glass-strong: rgba(34,36,46,.92); --bar: rgba(28,30,40,.78); } }
 body::before { display: none; }
+
+/* Manual light / dark switch (overrides the phone's setting) */
+:root[data-theme="light"] { color-scheme: light; --bg: #F2F2F7; --card: rgba(255,255,255,.9); --fill: rgba(120,128,150,.10); --fill-2: rgba(120,128,150,.14); --seg-on: rgba(255,255,255,.95);
+  --label: #14161C; --label-2: #3B3F4A; --label-3: #8A8FA0; --sep: rgba(60,66,90,.13); --blue: #0A74FF; --blue-hi: #4FA8FF; --blue-lo: #0A5EEB; --blue-s: rgba(10,116,255,.12); --blue-ring: rgba(10,116,255,.26);
+  --green: #248A3D; --green-s: rgba(52,199,89,.15); --green-solid: #30C85A; --orange: #B25000; --orange-s: rgba(255,149,0,.16); --red: #D70015; --red-s: rgba(255,59,48,.11);
+  --glass: rgba(255,255,255,.82); --glass-strong: rgba(255,255,255,.94); --glass-edge: rgba(255,255,255,.75); --glass-edge-lo: rgba(255,255,255,.18); --bar: rgba(255,255,255,.78); --scrim: rgba(20,24,40,.28);
+  --shadow: 0 1px 0 rgba(255,255,255,.7) inset, 0 10px 30px -12px rgba(30,50,110,.22), 0 2px 6px -2px rgba(30,50,110,.08);
+  --shadow-lg: 0 1px 0 rgba(255,255,255,.8) inset, 0 30px 70px -24px rgba(20,36,90,.42), 0 8px 20px -8px rgba(20,36,90,.14); }
+:root[data-theme="dark"] { color-scheme: dark; --bg: #000000; --card: rgba(34,36,44,.9); --fill: rgba(255,255,255,.08); --fill-2: rgba(160,170,210,.18); --seg-on: rgba(255,255,255,.22);
+  --label: #F4F6FC; --label-2: #D6DAE8; --label-3: #7F86A0; --sep: rgba(200,210,255,.14); --blue: #3D95FF; --blue-hi: #6DB2FF; --blue-lo: #1F78F5; --blue-s: rgba(61,149,255,.22); --blue-ring: rgba(61,149,255,.42);
+  --green: #30D158; --green-s: rgba(48,209,88,.18); --green-solid: #30D158; --orange: #FF9F0A; --orange-s: rgba(255,159,10,.18); --red: #FF453A; --red-s: rgba(255,69,58,.18);
+  --glass: rgba(40,42,52,.72); --glass-strong: rgba(34,36,46,.92); --glass-edge: rgba(255,255,255,.20); --glass-edge-lo: rgba(255,255,255,.05); --bar: rgba(28,30,40,.78); --scrim: rgba(0,0,6,.55);
+  --shadow: 0 1px 0 rgba(255,255,255,.09) inset, 0 12px 34px -12px rgba(0,0,0,.6);
+  --shadow-lg: 0 1px 0 rgba(255,255,255,.12) inset, 0 34px 80px -24px rgba(0,0,0,.8); }
+:root[data-theme="light"] .btn-wa { color: #1B8A3A; }
+:root[data-theme="dark"] .btn-wa { color: #5BE585; }
+.theme-btn svg { transition: transform .5s var(--spring); }
+.theme-btn:active svg { transform: rotate(40deg) scale(.9); }
+/* report sheet */
+.ropts { display: grid; gap: 10px; margin: 16px 0 4px; }
+.ropt { display: grid; gap: 2px; text-align: left; padding: 14px 16px; border-radius: 20px; border: 1px solid var(--glass-edge); background: var(--fill); transition: transform .35s var(--spring), box-shadow .3s var(--spring), background .3s var(--spring); }
+.ropt b { font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+.ropt span { font-size: 13px; color: var(--label-2); font-weight: 500; }
+.ropt:active { transform: scale(.98); }
+.ropt.on { background: var(--blue-s); box-shadow: inset 0 0 0 2px var(--blue); }
+.ropt.on b { color: var(--blue); }
+.rcsv { width: 100%; margin-top: 10px; height: 44px; font-size: 14.5px; }
 </style>
 </head>
 <body>
@@ -384,8 +412,9 @@ body::before { display: none; }
     <div class="hbtns hidden" id="hbtns">
       <button class="btn" id="btnRefresh" type="button" title="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5"/></svg><span class="lbl">Refresh</span></button>
       <button class="btn" id="btnPrice" type="button" title="Change price"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7a1 1 0 0 1 .7.3l7.6 7.6a1 1 0 0 1 0 1.4l-7.7 7.7a1 1 0 0 1-1.4 0l-7.6-7.6a1 1 0 0 1-.3-.7Z"/><circle cx="8.3" cy="8.3" r="1.6"/></svg><span class="lbl">Price</span></button>
-      <button class="btn" id="btnCsv" type="button" title="Download CSV"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span class="lbl">Export</span></button>
+      <button class="btn" id="btnCsv" type="button" title="Download report (PDF or CSV)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span class="lbl">Export</span></button>
       <button class="btn" id="btnExp" type="button" title="Expense calculator"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/></svg><span class="lbl">Expenses</span></button>
+      <button class="btn theme-btn" id="btnTheme" type="button" title="Switch theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg><span class="lbl">Dark</span></button>
       <button class="btn" id="btnLock" type="button" title="Lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span class="lbl">Lock</span></button>
     </div>
   </header>
@@ -436,6 +465,19 @@ body::before { display: none; }
     <div class="grid" id="grid"></div>
     <button class="btn more hidden" id="btnMore" type="button">Show more</button>
   </main>
+</div>
+
+<div class="veil hidden" id="repVeil" role="dialog" aria-modal="true" aria-labelledby="repTitle">
+  <div class="pcard">
+    <h3 id="repTitle">Download report</h3><p id="repRange"></p>
+    <div class="ropts" id="repOpts">
+      <button type="button" class="ropt on" data-k="all"><b>All information</b><span>Sales, expenses and staff salaries</span></button>
+      <button type="button" class="ropt" data-k="expense"><b>Expenses only</b><span>Every expense with its total</span></button>
+      <button type="button" class="ropt" data-k="salary"><b>Staff salary only</b><span>Salaries paid, with a total per person</span></button>
+    </div>
+    <div class="pbtns"><button class="btn" id="repCancel" type="button">Cancel</button><button class="btn btn-dark" id="repPdf" type="button">Download PDF</button></div>
+    <button class="btn rcsv" id="repCsv" type="button">Download sales as CSV instead</button>
+  </div>
 </div>
 
 <div class="veil hidden" id="priceVeil" role="dialog" aria-modal="true" aria-labelledby="pTitle">
@@ -505,6 +547,18 @@ const h = (tag, props, ...kids) => { const e = document.createElement(tag); if (
 const STATION = 'SONA CHANDI EV';
 let config = store.get('config', { station: STATION, rate: 0, currency: 'Rs' });
 config.station = STATION;
+const SUN_SVG = '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/>', MOON_SVG = '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/>';
+function effTheme() { return document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); }
+function paintTheme() {
+  const dark = effTheme() === 'dark', b = document.getElementById('btnTheme');
+  if (b) { const sv = b.querySelector('svg'); if (sv) sv.innerHTML = dark ? SUN_SVG : MOON_SVG; b.title = b.ariaLabel = dark ? 'Switch to light mode' : 'Switch to dark mode'; const l = b.querySelector('.lbl'); if (l) l.textContent = dark ? 'Light' : 'Dark'; }
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute('content', dark ? '#000000' : '#F2F2F7'));
+}
+function toggleTheme() { const t = effTheme() === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; store.set('theme', t); paintTheme(); }
+paintTheme();
+matchMedia('(prefers-color-scheme: dark)').addEventListener && matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paintTheme);
+document.addEventListener('click', (e) => { if (e.target.closest('#btnTheme')) toggleTheme(); });
+
 const money = (n) => `${config.currency || 'Rs'} ${Math.round(Number(n) || 0).toLocaleString('en-PK')}`;
 const price = (n) => `${config.currency || 'Rs'} ${(Number(n) || 0).toLocaleString('en-PK', { maximumFractionDigits: 2 })}`;
 const fmtU = (n) => (Number(n) || 0).toLocaleString('en-PK', { maximumFractionDigits: 2 });
@@ -877,7 +931,7 @@ $('btnDelOk').addEventListener('click', async () => {
 });
 
 /* ---------- CSV export ---------- */
-$('btnCsv').addEventListener('click', () => {
+function downloadCsv() {
   const list = filtered(); if (!list.length) return;
   const esc = (v) => { let s = String(v ?? ''); if (/^[=+\-@]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const head = ['Bill No', 'Date', 'Time', 'Car Number', 'Units (kWh)', 'Rate (Rs/kWh)', 'Amount (Rs)', 'Payment', 'Customer Phone', 'Staff', 'Note', 'Meter Photo'];
@@ -886,7 +940,160 @@ $('btnCsv').addEventListener('click', () => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv' }));
   a.download = `ev-sales_${f || 'all'}${t && t !== f ? '_to_' + t : ''}.csv`; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-});
+}
+
+/* ---------- PDF report (built in the browser, no libraries) ---------- */
+const PDF = (() => {
+  const W = 595.28, H = 841.89;
+  const HW = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+  const BW = [278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584];
+  const clean = (s) => String(s == null ? '' : s).replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014]/g, '-').replace(/[^\x20-\x7E]/g, '?');
+  const width = (s, bold, size) => { let w = 0; const t = bold ? BW : HW; for (let i = 0; i < s.length; i++) w += t[s.charCodeAt(i) - 32] || 556; return w * size / 1000; };
+  const fit = (s, bold, size, max) => { if (!max || width(s, bold, size) <= max) return s; while (s.length > 1 && width(s + '..', bold, size) > max) s = s.slice(0, -1); return s + '..'; };
+  const esc = (s) => s.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+  const rgb = (c) => c.map(v => (v / 255).toFixed(3)).join(' ');
+  function create() {
+    const pages = []; let cur = null;
+    const api = {
+      W, H, count: () => pages.length,
+      newPage() { cur = []; pages.push(cur); },
+      go(i) { cur = pages[i]; },
+      rect(x, y, w, h, c) { cur.push(`${rgb(c)} rg ${x.toFixed(2)} ${(H - y - h).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`); },
+      line(x1, y1, x2, y2, c, lw) { cur.push(`${rgb(c)} RG ${lw || .6} w ${x1.toFixed(2)} ${(H - y1).toFixed(2)} m ${x2.toFixed(2)} ${(H - y2).toFixed(2)} l S`); },
+      text(s, x, y, o) {
+        o = o || {}; const size = o.size || 9, bold = !!o.bold; s = fit(clean(s), bold, size, o.max);
+        const w = width(s, bold, size); if (o.align === 'right') x -= w; else if (o.align === 'center') x -= w / 2;
+        cur.push(`BT /${bold ? 'F2' : 'F1'} ${size} Tf ${rgb(o.color || [20, 22, 28])} rg ${x.toFixed(2)} ${(H - y).toFixed(2)} Td (${esc(s)}) Tj ET`);
+      },
+      build() {
+        let out = '%PDF-1.4\n'; const offs = [];
+        const add = (n, body) => { offs[n] = out.length; out += `${n} 0 obj\n${body}\nendobj\n`; };
+        add(1, '<< /Type /Catalog /Pages 2 0 R >>');
+        add(2, `<< /Type /Pages /Kids [${pages.map((_, i) => `${5 + i * 2} 0 R`).join(' ')}] /Count ${pages.length} >>`);
+        add(3, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+        add(4, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+        pages.forEach((ops, i) => {
+          const c = ops.join('\n');
+          add(5 + i * 2, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${6 + i * 2} 0 R >>`);
+          add(6 + i * 2, `<< /Length ${c.length} >>\nstream\n${c}\nendstream`);
+        });
+        const n = 5 + pages.length * 2, xref = out.length;
+        out += `xref\n0 ${n}\n0000000000 65535 f \n` + offs.slice(1).map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('');
+        out += `trailer\n<< /Size ${n} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+        return new Blob([Uint8Array.from(out, ch => ch.charCodeAt(0))], { type: 'application/pdf' });
+      },
+    };
+    return api;
+  }
+  return { create, W, H };
+})();
+
+const REPORT_TITLES = { all: 'Full report: sales, expenses and staff salaries', expense: 'Expenses report', salary: 'Staff salary report' };
+function buildReport(kind) {
+  const t = expTotals(), [f, to] = t.b, M = 40, TW = PDF.W - 2 * M;
+  const d = PDF.create(), BLUE = [10, 94, 235], INK = [20, 22, 28], GREY = [96, 102, 120], PANEL = [240, 243, 250], HEAD = [225, 231, 244], ZEBRA = [247, 248, 252];
+  let y = 0;
+  const page = () => { d.newPage(); y = 56; };
+  const need = (h) => { if (y + h > PDF.H - 54) page(); };
+  d.newPage();
+  d.rect(0, 0, PDF.W, 96, BLUE);
+  d.text('SONA CHANDI EV', M, 44, { size: 22, bold: true, color: [255, 255, 255] });
+  d.text(REPORT_TITLES[kind], M, 66, { size: 11, color: [225, 236, 255] });
+  d.text(f ? rangeText(t.b) : 'All dates', PDF.W - M, 44, { size: 11, bold: true, color: [255, 255, 255], align: 'right' });
+  d.text('Generated ' + new Date().toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }), PDF.W - M, 66, { size: 9, color: [225, 236, 255], align: 'right' });
+  y = 124;
+
+  const expItems = t.items.filter(x => x.type !== 'salary'), salItems = t.items.filter(x => x.type === 'salary');
+  const boxes = kind === 'all'
+    ? [['Total sales', money(t.sales)], ['Expenses', money(t.exp)], ['Staff salaries', money(t.sal)], ['Remaining', money(t.net)]]
+    : kind === 'expense'
+      ? [['Total expenses', money(t.exp)], ['Entries', String(expItems.length)]]
+      : [['Total salaries paid', money(t.sal)], ['Staff paid', String(new Set(salItems.map(x => x.name.toLowerCase())).size)], ['Payments', String(salItems.length)]];
+  const gap = 10, bw = (TW - gap * (boxes.length - 1)) / boxes.length;
+  boxes.forEach(([k, v], i) => {
+    const x = M + i * (bw + gap);
+    d.rect(x, y, bw, 58, PANEL);
+    d.text(k, x + 12, y + 21, { size: 8.5, color: GREY, max: bw - 20 });
+    d.text(v, x + 12, y + 43, { size: 16, bold: true, color: k === 'Remaining' && t.net < 0 ? [215, 0, 21] : INK, max: bw - 20 });
+  });
+  y += 58 + 28;
+
+  function table(title, cols, data, foot) {
+    need(70);
+    d.text(title, M, y + 4, { size: 12.5, bold: true });
+    y += 16;
+    const head = () => {
+      d.rect(M, y, TW, 21, HEAD); let x = M;
+      cols.forEach(c => { d.text(c.h, c.r ? x + c.w - 7 : x + 7, y + 14, { size: 8.5, bold: true, color: GREY, align: c.r ? 'right' : 'left', max: c.w - 12 }); x += c.w; });
+      y += 21;
+    };
+    head();
+    if (!data.length) { d.text('Nothing recorded for these dates.', M + 7, y + 14, { size: 9, color: GREY }); y += 24; }
+    data.forEach((r, i) => {
+      if (y + 19 > PDF.H - 54) { page(); head(); }
+      if (i % 2) d.rect(M, y, TW, 19, ZEBRA);
+      let x = M; cols.forEach((c, j) => { d.text(r[j], c.r ? x + c.w - 7 : x + 7, y + 13, { size: 9, align: c.r ? 'right' : 'left', max: c.w - 12 }); x += c.w; });
+      y += 19;
+    });
+    if (foot && data.length) {
+      if (y + 24 > PDF.H - 54) { page(); head(); }
+      d.line(M, y, M + TW, y, INK, .8); let x = M;
+      cols.forEach((c, j) => { d.text(foot[j] || '', c.r ? x + c.w - 7 : x + 7, y + 15, { size: 9.5, bold: true, align: c.r ? 'right' : 'left', max: c.w - 12 }); x += c.w; });
+      y += 24;
+    }
+    y += 24;
+  }
+
+  const sumUnits = rows.reduce((s, x) => s + (Number(x.units) || 0), 0);
+  if (kind === 'all') {
+    table(`Sales (${rows.length})`,
+      [{ h: 'Date', w: 70 }, { h: 'Time', w: 54 }, { h: 'Bill', w: 56 }, { h: 'Car', w: 78 }, { h: 'kWh', w: 44, r: 1 }, { h: 'Amount', w: 70, r: 1 }, { h: 'Payment', w: 56 }, { h: 'Staff', w: 87 }],
+      rows.map(r => [r.date, r.time, r.bill, r.car, fmtU(r.units), money(r.amount), r.payment, r.staff || '-']),
+      ['Total', '', '', '', fmtU(sumUnits), money(t.sales)]);
+  }
+  if (kind === 'all' || kind === 'expense') {
+    table(`Expenses (${expItems.length})`,
+      [{ h: 'Date', w: 80 }, { h: 'What it was for', w: 190 }, { h: 'Note', w: 170 }, { h: 'Amount', w: 75, r: 1 }],
+      expItems.map(x => [niceDate(x.date), x.name, x.note || '-', money(x.amount)]),
+      ['Total', '', '', money(t.exp)]);
+  }
+  if (kind === 'all' || kind === 'salary') {
+    const by = new Map(); salItems.forEach(x => { const k = x.name.trim().toLowerCase(); const e = by.get(k) || { name: x.name.trim(), n: 0, sum: 0 }; e.n++; e.sum += Number(x.amount) || 0; by.set(k, e); });
+    const per = [...by.values()].sort((a, b) => b.sum - a.sum);
+    if (kind === 'salary') table(`Total per staff member (${per.length})`, [{ h: 'Staff member', w: 275 }, { h: 'Payments', w: 100, r: 1 }, { h: 'Total paid', w: 140, r: 1 }], per.map(e => [e.name, String(e.n), money(e.sum)]), ['Total', String(salItems.length), money(t.sal)]);
+    table(`Staff salaries (${salItems.length})`,
+      [{ h: 'Date', w: 80 }, { h: 'Staff member', w: 190 }, { h: 'Note', w: 170 }, { h: 'Amount', w: 75, r: 1 }],
+      salItems.map(x => [niceDate(x.date), x.name, x.note || '-', money(x.amount)]),
+      ['Total', '', '', money(t.sal)]);
+  }
+  const n = d.count();
+  for (let i = 0; i < n; i++) {
+    d.go(i); d.line(M, PDF.H - 38, M + TW, PDF.H - 38, [210, 215, 228], .6);
+    d.text('SONA CHANDI EV  -  ' + (f ? rangeText(t.b) : 'All dates'), M, PDF.H - 24, { size: 8, color: GREY });
+    d.text(`Page ${i + 1} of ${n}`, PDF.W - M, PDF.H - 24, { size: 8, color: GREY, align: 'right' });
+  }
+  return d.build();
+}
+function downloadPdf(kind) {
+  const blob = buildReport(kind), [f, to] = bounds();
+  const name = { all: 'full-report', expense: 'expenses', salary: 'staff-salary' }[kind];
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `sona-chandi-ev_${name}_${f || 'all'}${to && to !== f ? '_to_' + to : ''}.pdf`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+}
+let repKind = 'all';
+function openReport() {
+  $('repRange').textContent = bounds()[0] ? rangeText(bounds()) : 'All dates';
+  [...$('repOpts').children].forEach(x => x.classList.toggle('on', x.dataset.k === repKind));
+  $('repVeil').classList.remove('hidden');
+}
+$('btnCsv').addEventListener('click', openReport);
+$('repOpts').addEventListener('click', (e) => { const b = e.target.closest('.ropt'); if (!b) return; repKind = b.dataset.k; [...$('repOpts').children].forEach(x => x.classList.toggle('on', x === b)); });
+$('repCancel').addEventListener('click', () => $('repVeil').classList.add('hidden'));
+$('repVeil').addEventListener('click', (e) => { if (e.target === $('repVeil')) $('repVeil').classList.add('hidden'); });
+$('repPdf').addEventListener('click', () => { try { downloadPdf(repKind); $('repVeil').classList.add('hidden'); } catch (e) { $('repRange').textContent = 'Could not make the PDF: ' + (e.message || e); } });
+$('repCsv').addEventListener('click', () => { downloadCsv(); $('repVeil').classList.add('hidden'); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('repVeil').classList.add('hidden'); });
 
 showHead();
 if (sess.get('pin')) load(); else showLogin();

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<script>try{var _t=JSON.parse(localStorage.getItem('ev_theme'));if(_t==='light'||_t==='dark')document.documentElement.dataset.theme=_t}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -357,6 +358,34 @@ div.lb { background: rgba(6,8,16,.78); -webkit-backdrop-filter: blur(30px); back
 :root { --bg: #F2F2F7; --fill: rgba(120,128,150,.10); --card: rgba(255,255,255,.9); --glass: rgba(255,255,255,.82); --glass-strong: rgba(255,255,255,.94); --bar: rgba(255,255,255,.78); }
 @media (prefers-color-scheme: dark) { :root { --bg: #000000; --fill: rgba(255,255,255,.08); --card: rgba(34,36,44,.9); --glass: rgba(40,42,52,.72); --glass-strong: rgba(34,36,46,.92); --bar: rgba(28,30,40,.78); } }
 body::before { display: none; }
+
+/* Manual light / dark switch (overrides the phone's setting) */
+:root[data-theme="light"] { color-scheme: light; --bg: #F2F2F7; --card: rgba(255,255,255,.9); --fill: rgba(120,128,150,.10); --fill-2: rgba(120,128,150,.14); --seg-on: rgba(255,255,255,.95);
+  --label: #14161C; --label-2: #3B3F4A; --label-3: #8A8FA0; --sep: rgba(60,66,90,.13); --blue: #0A74FF; --blue-hi: #4FA8FF; --blue-lo: #0A5EEB; --blue-s: rgba(10,116,255,.12); --blue-ring: rgba(10,116,255,.26);
+  --green: #248A3D; --green-s: rgba(52,199,89,.15); --green-solid: #30C85A; --orange: #B25000; --orange-s: rgba(255,149,0,.16); --red: #D70015; --red-s: rgba(255,59,48,.11);
+  --glass: rgba(255,255,255,.82); --glass-strong: rgba(255,255,255,.94); --glass-edge: rgba(255,255,255,.75); --glass-edge-lo: rgba(255,255,255,.18); --bar: rgba(255,255,255,.78); --scrim: rgba(20,24,40,.28);
+  --shadow: 0 1px 0 rgba(255,255,255,.7) inset, 0 10px 30px -12px rgba(30,50,110,.22), 0 2px 6px -2px rgba(30,50,110,.08);
+  --shadow-lg: 0 1px 0 rgba(255,255,255,.8) inset, 0 30px 70px -24px rgba(20,36,90,.42), 0 8px 20px -8px rgba(20,36,90,.14); }
+:root[data-theme="dark"] { color-scheme: dark; --bg: #000000; --card: rgba(34,36,44,.9); --fill: rgba(255,255,255,.08); --fill-2: rgba(160,170,210,.18); --seg-on: rgba(255,255,255,.22);
+  --label: #F4F6FC; --label-2: #D6DAE8; --label-3: #7F86A0; --sep: rgba(200,210,255,.14); --blue: #3D95FF; --blue-hi: #6DB2FF; --blue-lo: #1F78F5; --blue-s: rgba(61,149,255,.22); --blue-ring: rgba(61,149,255,.42);
+  --green: #30D158; --green-s: rgba(48,209,88,.18); --green-solid: #30D158; --orange: #FF9F0A; --orange-s: rgba(255,159,10,.18); --red: #FF453A; --red-s: rgba(255,69,58,.18);
+  --glass: rgba(40,42,52,.72); --glass-strong: rgba(34,36,46,.92); --glass-edge: rgba(255,255,255,.20); --glass-edge-lo: rgba(255,255,255,.05); --bar: rgba(28,30,40,.78); --scrim: rgba(0,0,6,.55);
+  --shadow: 0 1px 0 rgba(255,255,255,.09) inset, 0 12px 34px -12px rgba(0,0,0,.6);
+  --shadow-lg: 0 1px 0 rgba(255,255,255,.12) inset, 0 34px 80px -24px rgba(0,0,0,.8); }
+:root[data-theme="light"] .btn-wa { color: #1B8A3A; }
+:root[data-theme="dark"] .btn-wa { color: #5BE585; }
+.theme-btn svg { transition: transform .5s var(--spring); }
+.theme-btn:active svg { transform: rotate(40deg) scale(.9); }
+@media (max-width: 480px) { .net { font-size: 0; gap: 0; padding: 0; width: 32px; height: 32px; justify-content: center; } .net::before { width: 10px; height: 10px; } .hd h1 { font-size: 18px; white-space: nowrap; display: block; } header { gap: 10px; } }
+/* report sheet */
+.ropts { display: grid; gap: 10px; margin: 16px 0 4px; }
+.ropt { display: grid; gap: 2px; text-align: left; padding: 14px 16px; border-radius: 20px; border: 1px solid var(--glass-edge); background: var(--fill); transition: transform .35s var(--spring), box-shadow .3s var(--spring), background .3s var(--spring); }
+.ropt b { font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+.ropt span { font-size: 13px; color: var(--label-2); font-weight: 500; }
+.ropt:active { transform: scale(.98); }
+.ropt.on { background: var(--blue-s); box-shadow: inset 0 0 0 2px var(--blue); }
+.ropt.on b { color: var(--blue); }
+.rcsv { width: 100%; margin-top: 10px; height: 44px; font-size: 14.5px; }
 </style>
 </head>
 <body>
@@ -365,6 +394,7 @@ body::before { display: none; }
     <div class="logo"><img src="logo.png" alt="Sona Chandi EV Charging Station" width="46" height="46"></div>
     <div class="hd"><h1 id="station">SONA CHANDI EV</h1><p id="today"></p></div>
     <span class="net" id="net">Online</span>
+    <button class="icon-btn theme-btn" id="btnTheme" type="button" title="Switch theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg></button>
     <button class="icon-btn price-btn" id="btnPrice" type="button" aria-label="Change price" title="Change price"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7a1 1 0 0 1 .7.3l7.6 7.6a1 1 0 0 1 0 1.4l-7.7 7.7a1 1 0 0 1-1.4 0l-7.6-7.6a1 1 0 0 1-.3-.7Z"/><circle cx="8.3" cy="8.3" r="1.6"/></svg></button>
   </header>
 
@@ -505,6 +535,18 @@ const normCar = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9 -]/g, '')
 const STATION = 'SONA CHANDI EV';
 let config = store.get('config', { station: STATION, rate: 0, currency: 'Rs' });
 config.station = STATION;
+const SUN_SVG = '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/>', MOON_SVG = '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/>';
+function effTheme() { return document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); }
+function paintTheme() {
+  const dark = effTheme() === 'dark', b = document.getElementById('btnTheme');
+  if (b) { const sv = b.querySelector('svg'); if (sv) sv.innerHTML = dark ? SUN_SVG : MOON_SVG; b.title = b.ariaLabel = dark ? 'Switch to light mode' : 'Switch to dark mode'; const l = b.querySelector('.lbl'); if (l) l.textContent = dark ? 'Light' : 'Dark'; }
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute('content', dark ? '#000000' : '#F2F2F7'));
+}
+function toggleTheme() { const t = effTheme() === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; store.set('theme', t); paintTheme(); }
+paintTheme();
+matchMedia('(prefers-color-scheme: dark)').addEventListener && matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paintTheme);
+document.addEventListener('click', (e) => { if (e.target.closest('#btnTheme')) toggleTheme(); });
+
 /* Sheet time cells arrive as 'Sat Dec 30 1899 17:47:00 GMT+0428 (...)'. Show just the clock time. */
 const cleanTime = (t) => { const s = String(t == null ? '' : t); if (/\b(AM|PM)\b/i.test(s)) return s.trim(); const m = s.match(/(\d{1,2}):(\d{2})/); if (!m) return s; let h = +m[1]; const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return h + ':' + m[2] + ' ' + ap; };
 const fixRows = (a) => (a || []).map(x => (x && x.time != null) ? { ...x, time: cleanTime(x.time) } : x);
