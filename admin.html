@@ -171,6 +171,14 @@
   .xrow.rem { margin-top: 10px; padding: 16px 18px; font-size: 16px; color: #fff; background: var(--blue); }
   .xrow.rem b { font-size: 26px; letter-spacing: -.025em; }
   .xrow.rem.neg { background: #FF3B30; }
+  .xstaff { margin: 0 0 12px; display: grid; gap: 10px; }
+  .xchips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .xchip { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 6px 0 14px; border-radius: 999px; background: var(--fill-2); font-size: 15px; font-weight: 600; }
+  .xchip.on { background: var(--blue); color: #fff; }
+  .xchip button { border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+  .xchip .xx { width: 26px; height: 26px; border-radius: 50%; opacity: .7; font-size: 16px; line-height: 1; }
+  .xchip.add { padding: 0 14px; background: var(--blue-s); color: var(--blue); }
+  .xaddrow { display: flex; gap: 8px; } .xaddrow .field { height: 44px; font-size: 16px; flex: 1; min-width: 0; } .xaddrow .btn { height: 44px; padding: 0 18px; }
   .xseg { display: grid; grid-template-columns: 1fr 1fr; padding: 2px; border-radius: 11px; background: var(--fill-2); margin: 20px 0 12px; }
   .xseg button { height: 38px; border: 0; border-radius: 9px; background: transparent; font-weight: 500; font-size: 14px; transition: background .2s var(--ease), box-shadow .2s var(--ease); }
   .xseg button.on { background: var(--seg-on); font-weight: 600; box-shadow: 0 0 0 .5px rgba(0,0,0,.04), 0 3px 8px rgba(0,0,0,.12); }
@@ -292,6 +300,10 @@
     <div class="xrow"><span>Staff salaries</span><b id="xSal">Rs 0</b></div>
     <div class="xrow rem" id="xRem"><span>Remaining amount</span><b id="xLeft">Rs 0</b></div>
     <div class="xseg" id="xType" role="group" aria-label="Type"><button type="button" class="on" data-t="expense">Expense</button><button type="button" data-t="salary">Staff salary</button></div>
+    <div class="xstaff hidden" id="xStaff">
+      <div class="xchips" id="xChips"></div>
+      <div class="xaddrow hidden" id="xAddRow"><input class="field" id="xNewName" maxlength="40" autocomplete="off" placeholder="New staff name" aria-label="New staff name"><button class="btn btn-dark" id="xNewSave" type="button">Add</button></div>
+    </div>
     <div class="xform">
       <input class="field" id="xName" maxlength="40" autocomplete="off" placeholder="What was it for? (e.g. Electricity)" aria-label="Name" list="xNames">
       <input class="field" id="xAmt" inputmode="decimal" autocomplete="off" placeholder="Amount" aria-label="Amount">
@@ -579,10 +591,38 @@ function names() {
   expenses.filter(e => (e.type === 'salary') === (xType === 'salary')).forEach(e => set.add(e.name));
   $('xNames').replaceChildren(...[...set].slice(0, 30).map(v => h('option', { value: v })));
 }
+/* saved staff names (salary section) */
+let staff = store.get('staff', []);
+const att = (el, a) => { for (const k in a) el.setAttribute(k, a[k]); return el; };
+function renderStaff() {
+  const box = $('xStaff'); box.classList.toggle('hidden', xType !== 'salary'); if (xType !== 'salary') return;
+  const cur = $('xName').value.trim().toLowerCase();
+  const chips = staff.map(n => {
+    const c = h('span', { class: 'xchip' + (n.toLowerCase() === cur ? ' on' : '') }, att(h('button', { type: 'button', text: n }), { 'data-pick': n }), att(h('button', { type: 'button', class: 'xx', text: '\u00d7' }), { 'data-del': n, 'aria-label': 'Remove ' + n }));
+    return c;
+  });
+  chips.push(h('span', { class: 'xchip add' }, att(h('button', { type: 'button', text: '+ Add name' }), { 'data-add': '1' })));
+  $('xChips').replaceChildren(...chips);
+}
+$('xChips').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.pick) { $('xName').value = b.dataset.pick; renderStaff(); $('xAmt').focus(); }
+  else if (b.dataset.del) { staff = staff.filter(n => n !== b.dataset.del); store.set('staff', staff); renderStaff(); }
+  else if (b.dataset.add) { $('xAddRow').classList.remove('hidden'); $('xNewName').focus(); }
+});
+function saveStaffName() {
+  const n = $('xNewName').value.trim().replace(/\s+/g, ' ');
+  if (!n) { $('xNewName').focus(); return; }
+  if (!staff.some(x => x.toLowerCase() === n.toLowerCase())) { staff.push(n); store.set('staff', staff); }
+  $('xNewName').value = ''; $('xAddRow').classList.add('hidden'); $('xName').value = n; renderStaff(); $('xAmt').focus();
+}
+$('xNewSave').addEventListener('click', saveStaffName);
+$('xNewName').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); saveStaffName(); } });
+$('xName').addEventListener('input', () => { if (xType === 'salary') renderStaff(); });
 function setType(t) {
   xType = t; [...$('xType').children].forEach(x => x.classList.toggle('on', x.dataset.t === t));
   $('xName').placeholder = t === 'salary' ? 'Staff member name' : 'What was it for? (e.g. Electricity)';
-  $('xAdd').textContent = t === 'salary' ? 'Save salary' : 'Save expense'; names();
+  $('xAdd').textContent = t === 'salary' ? 'Save salary' : 'Save expense'; names(); renderStaff();
 }
 $('xType').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setType(b.dataset.t); });
 function openExp() {
@@ -601,7 +641,7 @@ function addExp() {
   if (!(amount > 0)) { xmsg('Enter the amount.', true); $('xAmt').focus(); return; }
   const e = { id: uid(), date, type: xType, name, amount, note: $('xNote').value.trim() };
   expenses.push(e); saveExp();
-  $('xName').value = ''; $('xAmt').value = ''; $('xNote').value = '';
+  $('xName').value = ''; $('xAmt').value = ''; $('xNote').value = ''; renderStaff();
   const b = bounds(); xmsg(inRange(e, b) ? 'Saved and deducted from the total.' : `Saved for ${niceDate(date)}. It is outside the dates you are viewing.`);
   renderExpenses(); pushExp(e); $('xName').focus();
 }
