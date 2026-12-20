@@ -36,9 +36,8 @@
 
   .wrap { max-width: 560px; margin: 0 auto; padding: calc(12px + var(--sat)) 14px calc(96px + var(--sab)); }
   header { display: flex; align-items: center; gap: 12px; padding: 4px 2px 14px; }
-  .logo { width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; flex: none; color: #fff;
-    background: linear-gradient(150deg, #16C47F, #0B6BF2); box-shadow: 0 10px 22px -10px rgba(11,107,242,.8); }
-  .logo svg { width: 26px; height: 26px; }
+  .logo { width: 46px; height: 46px; border-radius: 15px; flex: none; overflow: hidden; box-shadow: 0 10px 22px -10px rgba(11,40,90,.7); }
+  .logo img { width: 100%; height: 100%; display: block; }
   .hd { min-width: 0; flex: 1; }
   .hd h1 { margin: 0; font-size: 18px; font-weight: 800; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .hd p { margin: 2px 0 0; font-size: 12.5px; color: var(--soft); font-weight: 600; }
@@ -177,7 +176,7 @@
 <body>
 <div class="wrap">
   <header>
-    <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2 5 13.2h5.6L9.4 22 18 10.6h-5.7L13.5 2Z"/></svg></div>
+    <div class="logo"><img src="logo.png" alt="Sona Chandi EV Charging Station" width="46" height="46"></div>
     <div class="hd"><h1 id="station">EV Charging Station</h1><p id="today"></p></div>
     <span class="net" id="net">Online</span>
     <button class="icon-btn price-btn" id="btnPrice" type="button" aria-label="Change price" title="Change price"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7a1 1 0 0 1 .7.3l7.6 7.6a1 1 0 0 1 0 1.4l-7.7 7.7a1 1 0 0 1-1.4 0l-7.6-7.6a1 1 0 0 1-.3-.7Z"/><circle cx="8.3" cy="8.3" r="1.6"/></svg></button>

@@ -35,9 +35,8 @@
   .wrap { max-width: 1240px; margin: 0 auto; padding: calc(14px + var(--sat)) 16px calc(40px + var(--sab)); }
 
   header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 4px 2px 16px; }
-  .logo { width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; flex: none; color: #fff;
-    background: linear-gradient(150deg, #16C47F, #0B6BF2); box-shadow: 0 10px 22px -10px rgba(11,107,242,.8); }
-  .logo svg { width: 26px; height: 26px; }
+  .logo { width: 46px; height: 46px; border-radius: 15px; flex: none; overflow: hidden; box-shadow: 0 10px 22px -10px rgba(11,40,90,.7); }
+  .logo img { width: 100%; height: 100%; display: block; }
   .hd { min-width: 0; flex: 1; }
   .hd h1 { margin: 0; font-size: 20px; font-weight: 800; line-height: 1.2; }
   .hd p { margin: 2px 0 0; font-size: 13px; color: var(--soft); font-weight: 600; }
@@ -142,7 +141,7 @@
 <body>
 <div class="wrap">
   <header>
-    <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2 5 13.2h5.6L9.4 22 18 10.6h-5.7L13.5 2Z"/></svg></div>
+    <div class="logo"><img src="logo.png" alt="Sona Chandi EV Charging Station" width="46" height="46"></div>
     <div class="hd"><h1 id="title">Admin portal</h1><p id="sub">Every sale with its meter photo</p></div>
     <a class="btn" href="./" id="lnkApp" title="Back to billing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg><span class="lbl">Billing</span></a>
     <div class="hbtns hidden" id="hbtns">
