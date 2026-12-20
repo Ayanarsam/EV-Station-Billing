@@ -401,6 +401,13 @@ body::before { display: none; }
 .ropt.on { background: var(--blue-s); box-shadow: inset 0 0 0 2px var(--blue); }
 .ropt.on b { color: var(--blue); }
 .rcsv { width: 100%; margin-top: 10px; height: 44px; font-size: 14.5px; }
+
+/* biometric unlock + toast */
+.bio-login { width: 100%; height: 52px; margin-top: 12px; font-size: 16px; }
+.bio-login svg { width: 22px; height: 22px; }
+#btnBio.on { background: var(--blue-s); border-color: transparent; }
+.toast { width: max-content; position: fixed; left: 50%; top: calc(14px + var(--sat)); transform: translateX(-50%); z-index: 80; max-width: min(92vw, 420px); padding: 12px 18px; border-radius: 999px; font-size: 14px; font-weight: 600; text-align: center;
+  background: var(--glass-strong); color: var(--label); border: 1px solid var(--glass-edge); box-shadow: var(--shadow-lg); -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%); animation: sheet .45s var(--spring) both; }
 </style>
 </head>
 <body>
@@ -414,6 +421,7 @@ body::before { display: none; }
       <button class="btn" id="btnPrice" type="button" title="Change price"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7a1 1 0 0 1 .7.3l7.6 7.6a1 1 0 0 1 0 1.4l-7.7 7.7a1 1 0 0 1-1.4 0l-7.6-7.6a1 1 0 0 1-.3-.7Z"/><circle cx="8.3" cy="8.3" r="1.6"/></svg><span class="lbl">Price</span></button>
       <button class="btn" id="btnCsv" type="button" title="Download report (PDF or CSV)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span class="lbl">Export</span></button>
       <button class="btn" id="btnExp" type="button" title="Expense calculator"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/></svg><span class="lbl">Expenses</span></button>
+      <button class="btn hidden" id="btnBio" type="button" title="Face ID or fingerprint unlock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11v3.5c0 2-.6 3.6-1.8 5"/><path d="M8.5 15c.2-3.5.4-5 1.5-6.2A3.6 3.6 0 0 1 12 8a3.6 3.6 0 0 1 3.5 3.5c0 3.2-.5 5.6-2 7.8"/><path d="M5.5 13.5c0-4 .8-6.2 3-7.7A6.2 6.2 0 0 1 12 4.8c3.5 0 6.5 2.8 6.5 6.6 0 2.6-.4 4.7-1.4 6.6"/></svg><span class="lbl">Unlock</span></button>
       <button class="btn theme-btn" id="btnTheme" type="button" title="Switch theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg><span class="lbl">Dark</span></button>
       <button class="btn" id="btnLock" type="button" title="Lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span class="lbl">Lock</span></button>
     </div>
@@ -427,6 +435,7 @@ body::before { display: none; }
     <input class="field" id="pinIn" type="password" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="Owner PIN">
     <div class="msg hidden" id="loginMsg" role="alert"></div>
     <button class="btn btn-dark" id="btnLogin" type="button">Open admin portal</button>
+    <button class="btn bio-login hidden" id="btnBioLogin" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11v3.5c0 2-.6 3.6-1.8 5"/><path d="M8.5 15c.2-3.5.4-5 1.5-6.2A3.6 3.6 0 0 1 12 8a3.6 3.6 0 0 1 3.5 3.5c0 3.2-.5 5.6-2 7.8"/><path d="M5.5 13.5c0-4 .8-6.2 3-7.7A6.2 6.2 0 0 1 12 4.8c3.5 0 6.5 2.8 6.5 6.6 0 2.6-.4 4.7-1.4 6.6"/></svg>Use Face ID or fingerprint</button>
   </section>
 
   <!-- Portal -->
@@ -1095,8 +1104,71 @@ $('repPdf').addEventListener('click', () => { try { downloadPdf(repKind); $('rep
 $('repCsv').addEventListener('click', () => { downloadCsv(); $('repVeil').classList.add('hidden'); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('repVeil').classList.add('hidden'); });
 
+
+/* ---------- Face ID / fingerprint unlock ----------
+   The owner PIN is locked with a key that only the phone's biometric sensor can release (WebAuthn PRF).
+   Nothing readable is stored on the phone, and the PIN still works as before. */
+const BIO_KEY = 'ev_bio';
+let toastT;
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.remove('hidden'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.add('hidden'), 3200); }
+const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64 = (s) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const rnd = (n) => crypto.getRandomValues(new Uint8Array(n));
+let bioOk = false;
+const bioData = () => { try { return JSON.parse(localStorage.getItem(BIO_KEY)); } catch (e) { return null; } };
+const bioClear = () => { try { localStorage.removeItem(BIO_KEY); } catch (e) {} };
+async function bioProbe() {
+  try { bioOk = !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext && crypto.subtle && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch (e) { bioOk = false; }
+  paintBio();
+}
+function paintBio() {
+  const on = !!bioData();
+  $('btnBio').classList.toggle('hidden', !bioOk); $('btnBio').classList.toggle('on', on);
+  $('btnBio').title = on ? 'Turn off Face ID or fingerprint unlock' : 'Turn on Face ID or fingerprint unlock';
+  $('btnBio').querySelector('.lbl').textContent = on ? 'Unlock: on' : 'Unlock';
+  $('btnBioLogin').classList.toggle('hidden', !(bioOk && on));
+}
+async function bioKey(id, salt) {
+  const a = await navigator.credentials.get({ publicKey: { challenge: rnd(32), allowCredentials: [{ type: 'public-key', id }], userVerification: 'required', timeout: 60000, extensions: { prf: { eval: { first: salt } } } } });
+  const prf = a.getClientExtensionResults().prf;
+  if (!prf || !prf.results || !prf.results.first) throw new Error('prf');
+  return crypto.subtle.importKey('raw', prf.results.first, 'AES-GCM', false, ['encrypt', 'decrypt']);
+}
+async function bioEnable() {
+  const pin = sess.get('pin'); if (!pin) return;
+  const cred = await navigator.credentials.create({ publicKey: { rp: { name: 'SONA CHANDI EV' }, user: { id: rnd(16), name: 'owner', displayName: 'Owner' }, challenge: rnd(32),
+    pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' }, timeout: 60000, extensions: { prf: {} } } });
+  const ext = cred.getClientExtensionResults();
+  if (!(ext.prf && ext.prf.enabled)) throw new Error('prf');
+  const salt = rnd(32), iv = rnd(12), key = await bioKey(new Uint8Array(cred.rawId), salt);
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(pin));
+  localStorage.setItem(BIO_KEY, JSON.stringify({ id: b64(cred.rawId), salt: b64(salt), iv: b64(iv), ct: b64(ct) }));
+}
+async function bioUnlock() {
+  const d = bioData(); if (!d) return paintBio();
+  const btn = $('btnBioLogin'); btn.disabled = true;
+  try {
+    const key = await bioKey(unb64(d.id), unb64(d.salt));
+    const pin = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(d.iv) }, key, unb64(d.ct)));
+    sess.set('pin', pin);
+    const ok = await load();
+    if (!ok && /PIN/i.test($('loginMsg').textContent)) { bioClear(); paintBio(); showLogin('The PIN has changed. Enter it once, then turn Face ID unlock on again.'); }
+  } catch (e) {
+    if (e && e.name === 'NotAllowedError') showLogin('Face ID or fingerprint was cancelled. You can try again or enter the PIN.');
+    else { bioClear(); paintBio(); showLogin('Face ID unlock could not be used. Enter your PIN, then turn it on again.'); }
+  } finally { btn.disabled = false; }
+}
+$('btnBioLogin').addEventListener('click', bioUnlock);
+$('btnBio').addEventListener('click', async () => {
+  if (bioData()) { bioClear(); paintBio(); toast('Face ID or fingerprint unlock turned off'); return; }
+  try { await bioEnable(); paintBio(); toast('Face ID or fingerprint unlock is on'); }
+  catch (e) { toast(e && e.name === 'NotAllowedError' ? 'Cancelled. Unlock was not turned on.' : 'This phone or browser cannot do Face ID unlock here.'); }
+});
+bioProbe();
+
 showHead();
 if (sess.get('pin')) load(); else showLogin();
 </script>
+<div class="toast hidden" id="toast" role="status"></div>
 </body>
 </html>
