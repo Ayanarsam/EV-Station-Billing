@@ -309,7 +309,7 @@
       <h3 id="rTitle">Bill saved</h3><p id="rSub"></p></div>
     <div class="r-amt" id="rAmt"></div>
     <div class="r-lines" id="rLines"></div>
-    <div class="r-btns"><button class="btn btn-wa" id="btnWa" type="button">Send receipt on WhatsApp</button><button class="btn btn-main" id="btnNext" type="button" style="margin-top:0">New bill</button></div>
+    <div class="r-btns"><button class="btn btn-wa" id="btnWa" type="button">Send receipt on WhatsApp</button><button class="btn btn-soft" id="btnImg" type="button">Save receipt image</button><button class="btn btn-main" id="btnNext" type="button" style="margin-top:0">New bill</button></div>
   </div>
 </div>
 <div class="veil hidden" id="priceVeil" role="dialog" aria-modal="true" aria-labelledby="pTitle">
@@ -479,15 +479,70 @@ function receipt(r, pending) {
   $('veil').classList.remove('hidden');
   $('btnNext').focus();
 }
-$('btnWa').addEventListener('click', () => {
-  const r = lastRow; if (!r) return;
-  const text = `${config.station || 'EV Charging Station'}\nCharging receipt${r.bill && r.bill !== 'Pending' ? ' ' + r.bill : ''}\n` +
+/* ---------- branded receipt image (logo + details), shared as a picture ---------- */
+function receiptText(r) {
+  return `${config.station || 'EV Charging Station'}\nCharging receipt${r.bill && r.bill !== 'Pending' ? ' ' + r.bill : ''}\n` +
     `Date: ${r.date}, ${r.time}\nCar: ${r.car}\nUnits: ${fmtUnits(r.units)} kWh\nRate: ${price(r.rate)}/kWh\nAmount: ${money(r.amount)}\nPaid by: ${r.payment}\nThank you!`;
+}
+function loadLogo() { return new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = 'logo.png'; }); }
+async function receiptBlob(r) {
+  const W = 900, P = 64, F = '-apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, "Segoe UI", Roboto, sans-serif';
+  const lines = [['Date', `${r.date}, ${r.time}`], ['Car number', r.car], ['Units', fmtUnits(r.units) + ' kWh'], ['Rate', price(r.rate) + ' / kWh'], ['Payment', r.payment]];
+  if (r.staff) lines.push(['Served by', r.staff]);
+  const H = 640 + lines.length * 76 + 150;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+  c.fillStyle = '#F2F2F7'; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#FFFFFF'; c.beginPath(); c.roundRect(32, 32, W - 64, H - 64, 44); c.fill();
+  const logo = await loadLogo(), cx = W / 2;
+  if (logo) { c.save(); c.beginPath(); c.roundRect(cx - 80, 92, 160, 160, 36); c.clip(); c.drawImage(logo, cx - 80, 92, 160, 160); c.restore(); }
+  c.textAlign = 'center'; c.fillStyle = '#1C1C1E'; c.font = `700 40px ${F}`;
+  c.fillText(config.station || 'EV Charging Station', cx, 332, W - 2 * P - 40);
+  c.fillStyle = '#6C6C70'; c.font = `500 28px ${F}`;
+  c.fillText('Charging receipt' + (r.bill && r.bill !== 'Pending' ? '  ·  ' + r.bill : ''), cx, 382);
+  c.fillStyle = '#007AFF'; c.font = `700 92px ${F}`; c.fillText(money(r.amount), cx, 510);
+  c.fillStyle = '#6C6C70'; c.font = `500 26px ${F}`; c.fillText('Amount paid', cx, 556);
+  let y = 610; c.strokeStyle = 'rgba(60,60,67,.18)'; c.lineWidth = 2; c.beginPath(); c.moveTo(P + 20, y); c.lineTo(W - P - 20, y); c.stroke(); y += 62;
+  for (const [a, b] of lines) {
+    c.textAlign = 'left'; c.fillStyle = '#6C6C70'; c.font = `500 30px ${F}`; c.fillText(a, P + 20, y);
+    c.textAlign = 'right'; c.fillStyle = '#1C1C1E'; c.font = `600 30px ${F}`; c.fillText(String(b), W - P - 20, y, W - 2 * P - 260); y += 76;
+  }
+  y += 6; c.beginPath(); c.moveTo(P + 20, y - 38); c.lineTo(W - P - 20, y - 38); c.stroke();
+  c.textAlign = 'center'; c.fillStyle = '#1C1C1E'; c.font = `600 32px ${F}`; c.fillText('Thank you for charging with us', cx, y + 24);
+  c.fillStyle = '#AEAEB2'; c.font = `500 24px ${F}`; c.fillText('Drive green', cx, y + 66);
+  return new Promise((res) => cv.toBlob(res, 'image/png'));
+}
+const receiptName = (r) => `Receipt-${String(r.bill && r.bill !== 'Pending' ? r.bill : r.car).replace(/[^A-Za-z0-9-]/g, '')}.png`;
+function downloadBlob(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function openWhatsApp(r) {
   let ph = String(r.phone || '').replace(/[^0-9]/g, '');
   if (/^03\d{9}$/.test(ph)) ph = '92' + ph.slice(1);
-  const url = (ph.length >= 11 ? `https://wa.me/${ph}` : 'https://wa.me/') + '?text=' + encodeURIComponent(text);
-  window.open(url, '_blank', 'noopener');
+  window.open((ph.length >= 11 ? `https://wa.me/${ph}` : 'https://wa.me/') + '?text=' + encodeURIComponent(receiptText(r)), '_blank', 'noopener');
+}
+async function makeReceiptFile(r) {
+  const blob = await receiptBlob(r); if (!blob) throw new Error('image');
+  return { blob, name: receiptName(r), file: new File([blob], receiptName(r), { type: 'image/png' }) };
+}
+$('btnWa').addEventListener('click', async () => {
+  const r = lastRow; if (!r) return;
+  const btn = $('btnWa'), label = btn.textContent; btn.disabled = true; btn.textContent = 'Preparing…';
+  try {
+    const { blob, name, file } = await makeReceiptFile(r);
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'Charging receipt', text: receiptText(r) }); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    downloadBlob(blob, name); toast('Receipt image saved. Attach it in WhatsApp.'); setTimeout(() => openWhatsApp(r), 600);
+  } catch (e) { openWhatsApp(r); }
+  finally { btn.disabled = false; btn.textContent = label; }
 });
+$('btnImg').addEventListener('click', async () => {
+  const r = lastRow; if (!r) return;
+  try { const { blob, name } = await makeReceiptFile(r); downloadBlob(blob, name); toast('Receipt image saved'); }
+  catch (e) { toast('Could not make the image'); }
+});
+
 $('btnNext').addEventListener('click', () => {
   $('veil').classList.add('hidden');
   $('car').value = ''; $('units').value = ''; $('phone').value = ''; $('note').value = ''; photoData = '';

@@ -20,7 +20,7 @@
 <style>
   :root {
     color-scheme: light dark;
-    --bg: #F2F2F7; --card: #FFFFFF; --fill: #F2F2F7; --fill-2: rgba(120,120,128,.12);
+    --bg: #F2F2F7; --card: #FFFFFF; --fill: #F2F2F7; --fill-2: rgba(120,120,128,.12); --seg-on: #FFFFFF;
     --label: #1C1C1E; --label-2: #6C6C70; --label-3: #AEAEB2; --sep: rgba(60,60,67,.14);
     --blue: #007AFF; --blue-s: rgba(0,122,255,.10); --blue-ring: rgba(0,122,255,.28);
     --green: #248A3D; --green-s: rgba(52,199,89,.15); --green-solid: #34C759;
@@ -32,7 +32,7 @@
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #000000; --card: #1C1C1E; --fill: #2C2C2E; --fill-2: rgba(118,118,128,.24);
+      --bg: #000000; --card: #1C1C1E; --fill: #2C2C2E; --fill-2: rgba(118,118,128,.24); --seg-on: #636366;
       --label: #F2F2F7; --label-2: #98989F; --label-3: #636366; --sep: rgba(84,84,88,.55);
       --blue: #0A84FF; --blue-s: rgba(10,132,255,.20); --blue-ring: rgba(10,132,255,.40);
       --green: #30D158; --green-s: rgba(48,209,88,.18); --green-solid: #30D158;
@@ -126,6 +126,12 @@
   .pay.cash { background: var(--green-s); color: var(--green); }
   .who { font-size: 13px; color: var(--label-2); font-weight: 500; }
   .note { font-size: 13px; color: var(--label-2); background: var(--fill); border-radius: 10px; padding: 8px 10px; }
+  .del { width: 32px; height: 32px; border-radius: 50%; border: 0; background: var(--red-s); color: var(--red); display: grid; place-items: center; flex: none; margin-left: auto; transition: transform .18s var(--ease), opacity .18s var(--ease); }
+  .del:active { transform: scale(.92); opacity: .8; }
+  .del svg { width: 16px; height: 16px; }
+  .btn-red { background: #FF3B30; color: #fff; }
+  .dsum { margin: 14px 0 4px; padding: 13px 16px; border-radius: 14px; background: var(--fill); font-size: 15px; font-weight: 500; line-height: 1.5; }
+  .dsum b { font-weight: 700; }
   .empty { padding: 48px 10px; text-align: center; color: var(--label-2); font-weight: 500; font-size: 15px; grid-column: 1 / -1; }
   .more { display: block; margin: 22px auto 0; }
 
@@ -149,32 +155,46 @@
   .pbtns { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; margin-top: 22px; }
   .pbtns .btn { height: 50px; font-size: 16px; border-radius: 14px; }
 
-  /* Expense calculator */
-  .xcard { width: min(440px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; }
+  /* Expenses and salaries */
+  .stats2 { margin-top: 8px; grid-template-columns: repeat(3, 1fr); }
+  .stat.neg { background: var(--red-s); } .stat.neg b { color: var(--red); }
+  .rowhead.act { align-items: center; } .rowhead.act .btn { height: 36px; }
+  .xdash { padding: 4px 20px; }
+  .xdash .xlist { margin: 0; }
+  .xcard { width: min(460px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; }
   .xcard h3 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
-  .xcard .xrange { margin: 4px 0 18px; font-size: 14px; color: var(--label-2); font-weight: 500; }
-  .xrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 13px 16px; border-radius: 14px; background: var(--fill); font-weight: 500; font-size: 15px; }
+  .xcard .xrange { margin: 4px 0 16px; font-size: 14px; color: var(--label-2); font-weight: 500; }
+  .xrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-radius: 14px; background: var(--fill); font-weight: 500; font-size: 15px; }
   .xrow + .xrow { margin-top: 8px; }
   .xrow b { font-weight: 700; letter-spacing: -.01em; }
   .xrow.sales b { color: var(--green); }
-  .xadd { display: grid; grid-template-columns: 1.3fr 1fr auto; gap: 8px; margin: 18px 0 14px; }
-  .xadd .field { height: 46px; font-size: 16px; padding: 0 14px; min-width: 0; }
-  .xadd .btn { height: 46px; padding: 0 18px; border-radius: 12px; font-size: 16px; }
-  #xName::-webkit-calendar-picker-indicator { display: none !important; }
-  .xlist { display: block; }
-  .xitem { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-bottom: .5px solid var(--sep); font-weight: 500; font-size: 15px; }
-  .xitem:last-child { border-bottom: 0; }
-  .xitem span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .xitem b { white-space: nowrap; font-weight: 600; }
-  .xitem button { width: 30px; height: 30px; border-radius: 50%; border: 0; background: var(--red-s); color: var(--red); font-size: 18px; font-weight: 600; line-height: 1; flex: none; }
-  .xempty { padding: 14px; text-align: center; color: var(--label-2); font-weight: 500; font-size: 14px; }
-  .xtotal { margin-top: 14px; }
-  .xrow.rem { margin-top: 10px; padding: 18px 18px; font-size: 16px; color: #fff; background: var(--blue); }
+  .xrow.rem { margin-top: 10px; padding: 16px 18px; font-size: 16px; color: #fff; background: var(--blue); }
   .xrow.rem b { font-size: 26px; letter-spacing: -.025em; }
   .xrow.rem.neg { background: #FF3B30; }
-  .xnote { margin: 12px 2px 0; font-size: 12.5px; color: var(--label-2); font-weight: 500; line-height: 1.45; }
-  .xclose { width: 100%; height: 50px; margin-top: 16px; font-size: 17px; border-radius: 14px; }
-  @media (max-width: 420px) { .xadd { grid-template-columns: 1fr 1fr; } .xadd .btn { grid-column: 1 / -1; } }
+  .xseg { display: grid; grid-template-columns: 1fr 1fr; padding: 2px; border-radius: 11px; background: var(--fill-2); margin: 20px 0 12px; }
+  .xseg button { height: 38px; border: 0; border-radius: 9px; background: transparent; font-weight: 500; font-size: 14px; transition: background .2s var(--ease), box-shadow .2s var(--ease); }
+  .xseg button.on { background: var(--seg-on); font-weight: 600; box-shadow: 0 0 0 .5px rgba(0,0,0,.04), 0 3px 8px rgba(0,0,0,.12); }
+  .xform { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; }
+  .xform .field { height: 46px; font-size: 16px; padding: 0 14px; min-width: 0; }
+  .xform .full { grid-column: 1 / -1; }
+  .xform .btn { height: 48px; border-radius: 12px; font-size: 16px; }
+  .xmsg { margin: 10px 2px 0; font-size: 13.5px; font-weight: 500; color: var(--green); }
+  .xmsg.err { color: var(--red); }
+  .xtitle { margin: 20px 2px 0; font-size: 13px; font-weight: 600; color: var(--label-2); }
+  .xlist { display: block; margin-top: 4px; }
+  .xitem { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: .5px solid var(--sep); }
+  .xitem:last-child { border-bottom: 0; }
+  .xi { flex: 1; min-width: 0; }
+  .xi b { display: block; font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .xi small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--label-2); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .xamt { font-weight: 700; white-space: nowrap; letter-spacing: -.01em; }
+  .xtag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; margin-right: 6px; background: var(--orange-s); color: var(--orange); }
+  .xtag.sal { background: var(--blue-s); color: var(--blue); }
+  .xdel { min-width: 30px; height: 30px; padding: 0; border-radius: 15px; border: 0; background: var(--red-s); color: var(--red); font-size: 18px; font-weight: 600; line-height: 1; flex: none; }
+  .xdel.armed { padding: 0 12px; background: #FF3B30; color: #fff; font-size: 13px; }
+  .xempty { padding: 18px 10px; text-align: center; color: var(--label-2); font-weight: 500; font-size: 14px; }
+  .xnote { margin: 12px 2px 4px; font-size: 12.5px; color: var(--label-2); font-weight: 500; line-height: 1.45; }
+  .xclose { width: 100%; height: 50px; margin-top: 14px; font-size: 17px; border-radius: 14px; }
 
   @media (max-width: 900px) { .stats { grid-template-columns: 1fr 1fr; } .stat.main { grid-column: 1 / -1; } }
   @media (max-width: 560px) {
@@ -184,7 +204,7 @@
     .grid { grid-template-columns: 1fr 1fr; gap: 10px; } .sb { padding: 10px 12px 12px; } .amt { font-size: 16px; } .plate { font-size: 12.5px; padding: 3px 7px; }
     .stat b { font-size: 19px; } .stat.main b { font-size: 26px; }
   }
-  @media (max-width: 560px) { .hd p { display: none; } .hd h1 { font-size: 18px; } header { gap: 10px; } .logo { width: 40px; height: 40px; } }
+  @media (max-width: 560px) { .hd p { display: none; } .hd h1 { font-size: 18px; } header { gap: 10px 12px; } .logo { width: 40px; height: 40px; } .hd { flex: 1 1 0; } .hbtns { order: 3; flex: 0 0 100%; justify-content: space-between; } .hbtns .btn { flex: 1; padding: 0; } }
   @media (max-width: 480px) { .grid { grid-template-columns: 1fr; gap: 14px; } .sb { padding: 14px 16px 16px; } .amt { font-size: 19px; } .plate { font-size: 14px; padding: 3px 9px; } }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 </style>
@@ -238,7 +258,14 @@
         <div class="stat"><small>Cash</small><b id="sCash">Rs 0</b></div>
         <div class="stat"><small>Online</small><b id="sOnline">Rs 0</b></div>
       </div>
+      <div class="stats stats2">
+        <div class="stat"><small>Expenses</small><b id="sExp">Rs 0</b></div>
+        <div class="stat"><small>Staff salaries</small><b id="sSal">Rs 0</b></div>
+        <div class="stat main" id="sNetBox"><small>Remaining after expenses</small><b id="sNet">Rs 0</b></div>
+      </div>
     </section>
+    <div class="rowhead act"><h2>Expenses &amp; salaries</h2><button class="btn btn-dark" id="btnAddExp" type="button">+ Add</button></div>
+    <section class="card xdash"><div class="xlist" id="dList"></div><p class="xnote" id="dSync"></p></section>
     <div class="rowhead"><h2>Sales</h2><span id="rangeLbl"></span></div>
     <div class="grid" id="grid"></div>
     <button class="btn more hidden" id="btnMore" type="button">Show more</button>
@@ -261,17 +288,34 @@
     <h3 id="xTitle">Expense calculator</h3>
     <p class="xrange" id="xRange"></p>
     <div class="xrow sales"><span>Total sales</span><b id="xSales">Rs 0</b></div>
-    <div class="xadd">
-      <input class="field" id="xName" maxlength="40" autocomplete="off" placeholder="Expense (e.g. Electricity)" aria-label="Expense name" list="xNames">
-      <input class="field" id="xAmt" inputmode="decimal" autocomplete="off" placeholder="Amount" aria-label="Expense amount">
-      <button class="btn btn-dark" id="xAdd" type="button">Add</button>
-    </div>
-    <datalist id="xNames"><option value="Electricity bill"><option value="Staff salary"><option value="Rent"><option value="Maintenance"><option value="Internet"><option value="Other"></datalist>
-    <div class="xlist" id="xList"></div>
-    <div class="xrow xtotal"><span>Total expenses</span><b id="xTotal">Rs 0</b></div>
+    <div class="xrow"><span>Expenses</span><b id="xExp">Rs 0</b></div>
+    <div class="xrow"><span>Staff salaries</span><b id="xSal">Rs 0</b></div>
     <div class="xrow rem" id="xRem"><span>Remaining amount</span><b id="xLeft">Rs 0</b></div>
-    <p class="xnote">Expenses are saved on this device for the date range you picked (Today, This month, and so on). Remaining = total sales minus total expenses.</p>
+    <div class="xseg" id="xType" role="group" aria-label="Type"><button type="button" class="on" data-t="expense">Expense</button><button type="button" data-t="salary">Staff salary</button></div>
+    <div class="xform">
+      <input class="field" id="xName" maxlength="40" autocomplete="off" placeholder="What was it for? (e.g. Electricity)" aria-label="Name" list="xNames">
+      <input class="field" id="xAmt" inputmode="decimal" autocomplete="off" placeholder="Amount" aria-label="Amount">
+      <input class="field" id="xDate" type="date" aria-label="Date">
+      <input class="field" id="xNote" maxlength="60" autocomplete="off" placeholder="Note (optional)" aria-label="Note">
+      <button class="btn btn-dark full" id="xAdd" type="button">Save expense</button>
+    </div>
+    <datalist id="xNames"></datalist>
+    <div class="xmsg hidden" id="xMsg" role="status"></div>
+    <div class="xtitle">Saved for these dates</div>
+    <div class="xlist" id="xList"></div>
+    <p class="xnote" id="xSync"></p>
     <button class="btn xclose" id="xClose" type="button">Close</button>
+  </div>
+</div>
+<div class="veil hidden" id="delVeil" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+  <div class="pcard">
+    <h3 id="dTitle">Delete this sale?</h3>
+    <p>It is removed from the Sheet and from your totals. This can't be undone.</p>
+    <div class="dsum" id="dSum"></div>
+    <label for="delPin">Owner PIN</label>
+    <input class="field" id="delPin" type="password" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="Enter your owner PIN to confirm">
+    <div class="msg hidden" id="delMsg" role="alert"></div>
+    <div class="pbtns"><button class="btn" id="btnDelCancel" type="button">Cancel</button><button class="btn btn-red" id="btnDelOk" type="button">Delete sale</button></div>
   </div>
 </div>
 <div class="lb hidden" id="lb" role="dialog" aria-modal="true" aria-label="Meter photo">
@@ -374,6 +418,7 @@ async function load() {
     showHead();
     $('rangeLbl').textContent = rangeText(b) + (r.capped ? ' · showing the latest 2,000' : '');
     render();
+    syncExpenses();
     return true;
   } catch (e) {
     if (!$('portal').classList.contains('hidden')) $('grid').replaceChildren(h('div', { class: 'empty', text: e.network ? 'Could not reach the Sheet. Check the internet and tap Refresh.' : e.message }));
@@ -392,6 +437,7 @@ function render() {
   const total = list.reduce((s, x) => s + x.amount, 0), cash = list.filter(x => x.payment === 'Cash').reduce((s, x) => s + x.amount, 0);
   $('sTotal').textContent = money(total); $('sCars').textContent = list.length.toLocaleString('en-PK');
   $('sUnits').textContent = fmtU(list.reduce((s, x) => s + x.units, 0)); $('sCash').textContent = money(cash); $('sOnline').textContent = money(total - cash);
+  renderExpenses();
   shown = 0; $('grid').replaceChildren();
   if (!list.length) { $('grid').appendChild(h('div', { class: 'empty', text: 'No sales for this selection.' })); $('btnMore').classList.add('hidden'); return; }
   more();
@@ -423,7 +469,7 @@ function card(r) {
     h('div', { class: 'l1' }, h('span', { class: 'plate', text: r.car }), h('span', { class: 'amt', text: money(r.amount) })),
     h('div', { class: 'meta', text: `${r.date}, ${r.time}` }),
     h('div', { class: 'meta', text: `${fmtU(r.units)} kWh × ${price(r.rate)}` }),
-    h('div', { class: 'l3' }, h('span', { class: 'pay' + (r.payment === 'Cash' ? ' cash' : ''), text: r.payment }), (r.staff || r.phone) ? h('span', { class: 'who', text: [r.staff, r.phone].filter(Boolean).join(' · ') }) : null),
+    h('div', { class: 'l3' }, h('span', { class: 'pay' + (r.payment === 'Cash' ? ' cash' : ''), text: r.payment }), (r.staff || r.phone) ? h('span', { class: 'who', text: [r.staff, r.phone].filter(Boolean).join(' · ') }) : null, delBtn(r)),
   ];
   if (r.note) kids.push(h('div', { class: 'note', text: r.note }));
   return h('article', { class: 'sale' }, ph, h('div', { class: 'sb' }, ...kids));
@@ -466,36 +512,166 @@ $('btnSetRate').addEventListener('click', async () => {
   finally { btn.disabled = false; btn.textContent = 'Save new price'; }
 });
 
-/* ---------- expense calculator (saved on this device, per date range) ---------- */
-const expKey = () => { const b = bounds(); return 'exp_' + (b[0] ? b[0] + '_' + b[1] : 'all'); };
-const expList = () => { const v = store.get(expKey(), []); return Array.isArray(v) ? v.filter(x => x && Number(x.amount) > 0) : []; };
-function expRender() {
-  const items = expList(), sales = rows.reduce((s, x) => s + (Number(x.amount) || 0), 0), total = items.reduce((s, x) => s + Number(x.amount), 0), left = sales - total;
-  $('xRange').textContent = rangeText(bounds());
-  $('xSales').textContent = money(sales); $('xTotal').textContent = money(total); $('xLeft').textContent = money(left);
-  $('xRem').classList.toggle('neg', left < 0);
-  const list = $('xList'); list.replaceChildren();
-  if (!items.length) list.appendChild(h('div', { class: 'xempty', text: 'No expenses added for this period yet.' }));
-  items.forEach((it, i) => {
-    const del = h('button', { type: 'button', title: 'Remove', text: '×' }); del.setAttribute('aria-label', 'Remove ' + it.name);
-    del.addEventListener('click', () => { const a = expList(); a.splice(i, 1); store.set(expKey(), a); expRender(); });
-    list.appendChild(h('div', { class: 'xitem' }, h('span', { text: it.name }), h('b', { text: money(it.amount) }), del));
-  });
+/* ---------- expenses and staff salaries (kept on this phone, and in the Sheet once its script supports it) ---------- */
+const EXP_KEY = 'expenses2';
+let expenses = store.get(EXP_KEY, []); if (!Array.isArray(expenses)) expenses = [];
+let expSync = 'unknown', xType = 'expense';
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const saveExp = () => store.set(EXP_KEY, expenses);
+const unknownAction = (e) => /unknown|unsupported|not supported|invalid action/i.test(e || '');
+const niceDate = (s) => new Date(s + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const inRange = (e, b) => !b[0] || (e.date >= b[0] && e.date <= b[1]);
+
+/* older versions saved expenses per date range: move them into the one list, once */
+(function migrate() {
+  try {
+    const keys = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf('ev_exp_') === 0) keys.push(k); }
+    let moved = false;
+    for (const k of keys) {
+      let arr = []; try { arr = JSON.parse(localStorage.getItem(k)); } catch (e) {}
+      const parts = k.slice(7).split('_'), date = /^\d{4}-\d\d-\d\d$/.test(parts[0]) ? parts[0] : iso(new Date());
+      if (Array.isArray(arr)) for (const x of arr) if (x && Number(x.amount) > 0) { expenses.push({ id: uid(), date, type: 'expense', name: String(x.name || 'Expense').slice(0, 40), amount: Number(x.amount), note: '' }); moved = true; }
+      localStorage.removeItem(k);
+    }
+    if (moved) saveExp();
+  } catch (e) {}
+})();
+
+function expTotals() {
+  const b = bounds(), items = expenses.filter(e => inRange(e, b)).sort((p, q) => q.date.localeCompare(p.date) || q.id.localeCompare(p.id));
+  const sum = (f) => items.filter(f).reduce((s, x) => s + Number(x.amount), 0);
+  const exp = sum(x => x.type !== 'salary'), sal = sum(x => x.type === 'salary'), sales = rows.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+  return { b, items, exp, sal, sales, net: sales - exp - sal };
 }
-$('btnExp').addEventListener('click', () => { $('xName').value = ''; $('xAmt').value = ''; expRender(); $('expVeil').classList.remove('hidden'); $('xName').focus(); });
-$('xClose').addEventListener('click', () => $('expVeil').classList.add('hidden'));
-$('expVeil').addEventListener('click', (e) => { if (e.target === $('expVeil')) $('expVeil').classList.add('hidden'); });
+function syncText() {
+  return expSync === 'on' ? 'Saved in the Sheet, so every phone sees the same list.' : expSync === 'off' ? 'Saved on this phone only. Add the Sheet script update to share them across phones.' : 'Saved on this phone.';
+}
+function fillExpList(box, items) {
+  box.replaceChildren();
+  if (!items.length) { box.appendChild(h('div', { class: 'xempty', text: 'No expenses or salaries saved for these dates yet.' })); return; }
+  for (const it of items) {
+    const del = h('button', { class: 'xdel', type: 'button', text: '×' }); del.setAttribute('aria-label', 'Delete ' + it.name);
+    let armed = 0;
+    del.addEventListener('click', () => {
+      if (!armed) { armed = setTimeout(() => { armed = 0; del.classList.remove('armed'); del.textContent = '×'; }, 3000); del.classList.add('armed'); del.textContent = 'Delete?'; return; }
+      clearTimeout(armed); removeExp(it.id);
+    });
+    const meta = h('small', null, h('span', { class: 'xtag' + (it.type === 'salary' ? ' sal' : ''), text: it.type === 'salary' ? 'Salary' : 'Expense' }), document.createTextNode(niceDate(it.date) + (it.note ? ' · ' + it.note : '')));
+    box.appendChild(h('div', { class: 'xitem' }, h('div', { class: 'xi' }, h('b', { text: it.name }), meta), h('span', { class: 'xamt', text: money(it.amount) }), del));
+  }
+}
+function renderExpenses() {
+  const t = expTotals();
+  $('sExp').textContent = money(t.exp); $('sSal').textContent = money(t.sal); $('sNet').textContent = money(t.net); $('sNetBox').classList.toggle('neg', t.net < 0);
+  fillExpList($('dList'), t.items); $('dSync').textContent = syncText();
+  if (!$('expVeil').classList.contains('hidden')) {
+    $('xRange').textContent = rangeText(t.b);
+    $('xSales').textContent = money(t.sales); $('xExp').textContent = money(t.exp); $('xSal').textContent = money(t.sal); $('xLeft').textContent = money(t.net);
+    $('xRem').classList.toggle('neg', t.net < 0);
+    fillExpList($('xList'), t.items); $('xSync').textContent = syncText();
+  }
+}
+function names() {
+  const set = new Set(xType === 'salary' ? rows.map(r => r.staff).filter(Boolean) : ['Electricity bill', 'Rent', 'Maintenance', 'Internet', 'Other']);
+  expenses.filter(e => (e.type === 'salary') === (xType === 'salary')).forEach(e => set.add(e.name));
+  $('xNames').replaceChildren(...[...set].slice(0, 30).map(v => h('option', { value: v })));
+}
+function setType(t) {
+  xType = t; [...$('xType').children].forEach(x => x.classList.toggle('on', x.dataset.t === t));
+  $('xName').placeholder = t === 'salary' ? 'Staff member name' : 'What was it for? (e.g. Electricity)';
+  $('xAdd').textContent = t === 'salary' ? 'Save salary' : 'Save expense'; names();
+}
+$('xType').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setType(b.dataset.t); });
+function openExp() {
+  $('xName').value = ''; $('xAmt').value = ''; $('xNote').value = ''; $('xDate').value = iso(new Date()); $('xMsg').classList.add('hidden');
+  setType('expense'); $('expVeil').classList.remove('hidden'); renderExpenses(); $('xName').focus();
+}
+$('btnExp').addEventListener('click', openExp); $('btnAddExp').addEventListener('click', openExp);
+const closeExp = () => $('expVeil').classList.add('hidden');
+$('xClose').addEventListener('click', closeExp);
+$('expVeil').addEventListener('click', (e) => { if (e.target === $('expVeil')) closeExp(); });
 $('xAmt').addEventListener('input', (e) => { let v = e.target.value.replace(',', '.').replace(/[^0-9.]/g, ''); const i = v.indexOf('.'); if (i !== -1) v = v.slice(0, i + 1) + v.slice(i + 1).replace(/\./g, '').slice(0, 2); if (v !== e.target.value) e.target.value = v; });
-function expAdd() {
-  const name = $('xName').value.trim() || 'Expense', amount = parseFloat($('xAmt').value);
-  if (!(amount > 0)) { $('xAmt').focus(); return; }
-  const a = expList(); a.push({ name, amount }); store.set(expKey(), a);
-  $('xName').value = ''; $('xAmt').value = ''; expRender(); $('xName').focus();
+const xmsg = (t, err) => { const m = $('xMsg'); m.textContent = t; m.classList.toggle('err', !!err); m.classList.remove('hidden'); };
+function addExp() {
+  const name = $('xName').value.trim(), amount = parseFloat($('xAmt').value), date = $('xDate').value || iso(new Date());
+  if (!name) { xmsg(xType === 'salary' ? 'Enter the staff member name.' : 'Enter what the expense was for.', true); $('xName').focus(); return; }
+  if (!(amount > 0)) { xmsg('Enter the amount.', true); $('xAmt').focus(); return; }
+  const e = { id: uid(), date, type: xType, name, amount, note: $('xNote').value.trim() };
+  expenses.push(e); saveExp();
+  $('xName').value = ''; $('xAmt').value = ''; $('xNote').value = '';
+  const b = bounds(); xmsg(inRange(e, b) ? 'Saved and deducted from the total.' : `Saved for ${niceDate(date)}. It is outside the dates you are viewing.`);
+  renderExpenses(); pushExp(e); $('xName').focus();
 }
-$('xAdd').addEventListener('click', expAdd);
-$('xAmt').addEventListener('keydown', (e) => { if (e.key === 'Enter') expAdd(); });
+$('xAdd').addEventListener('click', addExp);
+$('xAmt').addEventListener('keydown', (e) => { if (e.key === 'Enter') addExp(); });
 $('xName').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('xAmt').focus(); });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('expVeil').classList.add('hidden'); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeExp(); });
+
+/* sharing with the Sheet (works once the Sheet script has the expense actions) */
+async function pushExp(e) {
+  if (expSync === 'off') return;
+  try {
+    const r = await api({ action: 'saveExpense', expense: { id: e.id, date: e.date, type: e.type, name: e.name, amount: e.amount, note: e.note } });
+    if (r.ok) { e.synced = true; expSync = 'on'; saveExp(); renderExpenses(); }
+    else if (unknownAction(r.error)) { expSync = 'off'; renderExpenses(); }
+  } catch (x) { /* offline: it is pushed on the next refresh */ }
+}
+async function removeExp(id) {
+  expenses = expenses.filter(x => x.id !== id); saveExp(); renderExpenses();
+  if (expSync === 'off') return;
+  try { const r = await api({ action: 'deleteExpense', id }); if (r.ok) return; if (unknownAction(r.error)) { expSync = 'off'; renderExpenses(); return; } } catch (x) {}
+  store.set('exp_del', [...new Set([...store.get('exp_del', []), id])]);
+}
+async function syncExpenses() {
+  try {
+    const r = await api({ action: 'listExpenses' });
+    if (!r.ok) { if (unknownAction(r.error)) { expSync = 'off'; renderExpenses(); } return; }
+    expSync = 'on';
+    const pend = new Set(store.get('exp_del', []));
+    for (const id of [...pend]) { try { const d = await api({ action: 'deleteExpense', id }); if (d.ok) pend.delete(id); } catch (x) {} }
+    store.set('exp_del', [...pend]);
+    const server = (r.expenses || []).filter(x => x && !pend.has(String(x.id))).map(x => ({ id: String(x.id), date: String(x.date).slice(0, 10), type: x.type === 'salary' ? 'salary' : 'expense', name: String(x.name || ''), amount: Number(x.amount) || 0, note: String(x.note || ''), synced: true }));
+    const have = new Set(server.map(x => x.id)), local = expenses.filter(x => !have.has(x.id) && !x.synced);
+    expenses = server.concat(local); saveExp(); renderExpenses();
+    for (const e of local) await pushExp(e);
+  } catch (x) { /* offline: keep what is on this phone */ }
+}
+
+/* ---------- delete a sale (owner only: needs the owner PIN typed again; the Sheet checks it too) ---------- */
+function delBtn(r) {
+  const b = h('button', { class: 'del', type: 'button', title: 'Delete this sale' });
+  b.setAttribute('aria-label', 'Delete bill ' + r.bill);
+  b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
+  b.addEventListener('click', () => askDelete(r));
+  return b;
+}
+let delRow = null;
+function askDelete(r) {
+  delRow = r;
+  $('dSum').replaceChildren(h('b', { text: `${r.bill} · ${r.car}` }), document.createElement('br'), document.createTextNode(`${money(r.amount)} · ${fmtU(r.units)} kWh · ${r.payment}`), document.createElement('br'), document.createTextNode(`${r.date}, ${r.time}`));
+  $('delPin').value = ''; $('delMsg').classList.add('hidden');
+  $('delVeil').classList.remove('hidden'); $('delPin').focus();
+}
+const closeDel = () => { $('delVeil').classList.add('hidden'); delRow = null; };
+$('btnDelCancel').addEventListener('click', closeDel);
+$('delVeil').addEventListener('click', (e) => { if (e.target === $('delVeil')) closeDel(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDel(); });
+$('delPin').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btnDelOk').click(); });
+$('btnDelOk').addEventListener('click', async () => {
+  const r = delRow, pin = $('delPin').value.trim(), m = $('delMsg');
+  const fail = (t) => { m.textContent = t; m.classList.remove('hidden'); };
+  if (!r) return;
+  if (pin.length < 4) return fail('Enter your owner PIN to confirm.');
+  const btn = $('btnDelOk'); btn.disabled = true; btn.textContent = 'Deleting…';
+  try {
+    const res = await api({ action: 'deleteSale', bill: r.bill, car: r.car, pin });
+    if (!res.ok) return fail(/unknown|unsupported|not supported|invalid action/i.test(res.error || '') ? 'The Sheet script does not have the delete update yet.' : (res.error || 'The Sheet refused to delete this sale.'));
+    rows = rows.filter(x => x !== r); closeDel(); render();
+    const t = $('sub'); t.textContent = `Deleted ${r.bill}`; setTimeout(showHead, 4000);
+    load();
+  } catch (e) { fail('No internet. Try again when online.'); }
+  finally { btn.disabled = false; btn.textContent = 'Delete sale'; }
+});
 
 /* ---------- CSV export ---------- */
 $('btnCsv').addEventListener('click', () => {
