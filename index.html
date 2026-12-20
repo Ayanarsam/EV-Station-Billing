@@ -363,7 +363,7 @@ body::before { display: none; }
 <div class="wrap">
   <header>
     <div class="logo"><img src="logo.png" alt="Sona Chandi EV Charging Station" width="46" height="46"></div>
-    <div class="hd"><h1 id="station">EV Charging Station</h1><p id="today"></p></div>
+    <div class="hd"><h1 id="station">SONA CHANDI EV</h1><p id="today"></p></div>
     <span class="net" id="net">Online</span>
     <button class="icon-btn price-btn" id="btnPrice" type="button" aria-label="Change price" title="Change price"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7a1 1 0 0 1 .7.3l7.6 7.6a1 1 0 0 1 0 1.4l-7.7 7.7a1 1 0 0 1-1.4 0l-7.6-7.6a1 1 0 0 1-.3-.7Z"/><circle cx="8.3" cy="8.3" r="1.6"/></svg></button>
   </header>
@@ -502,7 +502,9 @@ const fmtUnits = (n) => (Math.round((Number(n) || 0) * 100) / 100).toLocaleStrin
 const scriptUrl = () => SCRIPT_URL || store.get('url', '');
 const validUrl = (u) => /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(u);
 const normCar = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9 -]/g, '').replace(/\s+/g, ' ').replace(/-+/g, '-').trimStart().slice(0, 15);
-let config = store.get('config', { station: 'EV Charging Station', rate: 0, currency: 'Rs' });
+const STATION = 'SONA CHANDI EV';
+let config = store.get('config', { station: STATION, rate: 0, currency: 'Rs' });
+config.station = STATION;
 /* Sheet time cells arrive as 'Sat Dec 30 1899 17:47:00 GMT+0428 (...)'. Show just the clock time. */
 const cleanTime = (t) => { const s = String(t == null ? '' : t); if (/\b(AM|PM)\b/i.test(s)) return s.trim(); const m = s.match(/(\d{1,2}):(\d{2})/); if (!m) return s; let h = +m[1]; const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return h + ':' + m[2] + ' ' + ap; };
 const fixRows = (a) => (a || []).map(x => (x && x.time != null) ? { ...x, time: cleanTime(x.time) } : x);
@@ -510,8 +512,8 @@ let photoData = '', payment = 'Cash', toastTimer;
 
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.remove('hidden'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.add('hidden'), 2600); }
 function showConfig() {
-  $('station').textContent = config.station || 'EV Charging Station';
-  document.title = (config.station || 'EV Station') + ' · Billing';
+  $('station').textContent = STATION;
+  document.title = STATION + ' · Billing';
   $('rateLine').textContent = config.rate ? `Rate: ${price(config.rate)} per kWh` : 'Tap here to set the price per kWh';
   updateAmount();
 }
@@ -532,7 +534,7 @@ async function api(method, params, body) {
   finally { clearTimeout(t); }
 }
 async function loadConfig() {
-  try { const r = await api('GET', { action: 'config' }); if (r.ok && r.config) { config = r.config; store.set('config', config); showConfig(); } } catch (e) {}
+  try { const r = await api('GET', { action: 'config' }); if (r.ok && r.config) { config = { ...r.config, station: STATION }; store.set('config', config); showConfig(); } } catch (e) {}
 }
 
 /* ---------- offline outbox (IndexedDB), so no bill is lost when the internet drops ---------- */
@@ -642,7 +644,7 @@ function receipt(r, pending) {
 }
 /* ---------- branded receipt image (logo + details), shared as a picture ---------- */
 function receiptText(r) {
-  return `${config.station || 'EV Charging Station'}\nCharging receipt${r.bill && r.bill !== 'Pending' ? ' ' + r.bill : ''}\n` +
+  return `${STATION}\nCharging receipt${r.bill && r.bill !== 'Pending' ? ' ' + r.bill : ''}\n` +
     `Date: ${r.date}, ${r.time}\nCar: ${r.car}\nUnits: ${fmtUnits(r.units)} kWh\nRate: ${price(r.rate)}/kWh\nAmount: ${money(r.amount)}\nPaid by: ${r.payment}\nThank you!`;
 }
 function loadLogo() { return new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = 'logo.png'; }); }
@@ -657,7 +659,7 @@ async function receiptBlob(r) {
   const logo = await loadLogo(), cx = W / 2;
   if (logo) { c.save(); c.beginPath(); c.roundRect(cx - 80, 92, 160, 160, 36); c.clip(); c.drawImage(logo, cx - 80, 92, 160, 160); c.restore(); }
   c.textAlign = 'center'; c.fillStyle = '#1C1C1E'; c.font = `700 40px ${F}`;
-  c.fillText(config.station || 'EV Charging Station', cx, 332, W - 2 * P - 40);
+  c.fillText(STATION, cx, 332, W - 2 * P - 40);
   c.fillStyle = '#6C6C70'; c.font = `500 28px ${F}`;
   c.fillText('Charging receipt' + (r.bill && r.bill !== 'Pending' ? '  ·  ' + r.bill : ''), cx, 382);
   c.fillStyle = '#007AFF'; c.font = `700 92px ${F}`; c.fillText(money(r.amount), cx, 510);
@@ -727,7 +729,7 @@ async function loadToday() {
   try {
     const r = await api('GET', { action: 'today' });
     if (!r.ok) throw new Error(r.error);
-    if (r.config) { config = r.config; store.set('config', config); showConfig(); }
+    if (r.config) { config = { ...r.config, station: STATION }; store.set('config', config); showConfig(); }
     const rows = fixRows(r.rows);
     const all = rows.concat(pend);
     const total = all.reduce((s, x) => s + x.amount, 0), cash = all.filter(x => x.payment === 'Cash').reduce((s, x) => s + x.amount, 0);
@@ -788,7 +790,7 @@ $('btnSetRate').addEventListener('click', async () => {
   try {
     const r = await api('POST', null, { action: 'setRate', rate, pin, staff: $('staff').value.trim() });
     if (!r.ok) return fail(r.error || 'The Sheet refused the change.');
-    config = r.config; store.set('config', config); showConfig();
+    config = { ...r.config, station: STATION }; store.set('config', config); showConfig();
     $('priceVeil').classList.add('hidden'); toast(`Price changed to ${price(config.rate)} per kWh`);
   } catch (e) { fail('No internet. The price can only be changed when online.'); }
   finally { btn.disabled = false; btn.textContent = 'Save new price'; }
@@ -826,7 +828,7 @@ $('btnSaveUrl').addEventListener('click', async () => {
   try {
     const r = await api('GET', { action: 'config' });
     if (!r.ok) throw new Error(r.error === 'Not allowed' ? 'That key is not correct.' : (r.error || 'refused'));
-    $('keyInput').value = ''; config = r.config; store.set('config', config); showConfig(); checkSetup(); toast('Connected to ' + config.station); flush();
+    $('keyInput').value = ''; config = { ...r.config, station: STATION }; store.set('config', config); showConfig(); checkSetup(); toast('Connected to ' + STATION); flush();
   } catch (e) { store.set('key', ''); m.textContent = e.network ? 'Could not reach the Sheet. Check the internet and try again.' : e.message; m.classList.remove('hidden'); }
 });
 

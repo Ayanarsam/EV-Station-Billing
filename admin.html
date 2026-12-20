@@ -502,7 +502,9 @@ const $ = (id) => document.getElementById(id);
 const store = { get(k, d) { try { const v = localStorage.getItem('ev_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('ev_' + k, JSON.stringify(v)); } catch (e) {} } };
 const sess = { get(k) { try { return sessionStorage.getItem('ev_' + k) || ''; } catch (e) { return ''; } }, set(k, v) { try { v ? sessionStorage.setItem('ev_' + k, v) : sessionStorage.removeItem('ev_' + k); } catch (e) {} } };
 const h = (tag, props, ...kids) => { const e = document.createElement(tag); if (props) for (const k in props) { if (k === 'class') e.className = props[k]; else if (k === 'text') e.textContent = props[k]; else e[k] = props[k]; } for (const c of kids) if (c != null) e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); return e; };
-let config = store.get('config', { station: 'EV Charging Station', rate: 0, currency: 'Rs' });
+const STATION = 'SONA CHANDI EV';
+let config = store.get('config', { station: STATION, rate: 0, currency: 'Rs' });
+config.station = STATION;
 const money = (n) => `${config.currency || 'Rs'} ${Math.round(Number(n) || 0).toLocaleString('en-PK')}`;
 const price = (n) => `${config.currency || 'Rs'} ${(Number(n) || 0).toLocaleString('en-PK', { maximumFractionDigits: 2 })}`;
 const fmtU = (n) => (Number(n) || 0).toLocaleString('en-PK', { maximumFractionDigits: 2 });
@@ -525,8 +527,8 @@ async function api(body) {
 }
 
 function showHead() {
-  $('title').textContent = (config.station || 'EV Charging Station') + ' · Admin';
-  document.title = (config.station || 'EV Billing') + ' · Admin';
+  $('title').textContent = STATION + ' · Admin';
+  document.title = STATION + ' · Admin';
   $('sub').textContent = config.rate ? `Every sale with its meter photo · current price ${price(config.rate)} per kWh` : 'Every sale with its meter photo';
 }
 
@@ -585,7 +587,7 @@ async function load() {
       if (/PIN/.test(r.error || '')) { sess.set('pin', ''); showLogin(r.error); return false; }
       throw new Error(r.error || 'The Sheet refused.');
     }
-    if (r.config) { config = r.config; store.set('config', config); }
+    if (r.config) { config = { ...r.config, station: STATION }; store.set('config', config); }
     rows = fixRows(r.rows);
     $('loginCard').classList.add('hidden'); $('portal').classList.remove('hidden'); $('hbtns').classList.remove('hidden');
     showHead();
@@ -678,7 +680,7 @@ $('btnSetRate').addEventListener('click', async () => {
   try {
     const r = await api({ action: 'setRate', rate, pin: pp, ownerPin: sess.get('pin') });
     if (!r.ok) return fail(r.error || 'The Sheet refused the change.');
-    config = r.config; store.set('config', config); showHead();
+    config = { ...r.config, station: STATION }; store.set('config', config); showHead();
     $('priceVeil').classList.add('hidden');
     const t = $('sub'); t.textContent = `Price changed to ${price(config.rate)} per kWh`; setTimeout(showHead, 4000);
   } catch (e) { fail('No internet. Try again when online.'); }
