@@ -10,8 +10,8 @@
 <meta name="referrer" content="no-referrer">
 <title>EV Station Billing</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192-v2.png">
+<link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="EV Billing">
@@ -484,7 +484,7 @@ nav button:focus-visible { outline-offset: -4px; }
 <body>
 <div class="wrap">
   <header>
-    <div class="logo"><img src="logo.png" alt="Sona Chandi EV Charging Station" width="46" height="46"></div>
+    <div class="logo"><img src="logo-v2.png" alt="Sona Chandi EV Charging Station" width="46" height="46"></div>
     <div class="hd"><h1 id="station">SONA CHANDI EV</h1><p id="today"></p></div>
     <span class="net" id="net">Online</span>
     <button class="icon-btn theme-btn" id="btnTheme" type="button" title="Switch theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg></button>
@@ -493,7 +493,7 @@ nav button:focus-visible { outline-offset: -4px; }
 
   <!-- Add to home screen -->
   <section class="card install hidden" id="installCard" aria-label="Add to home screen">
-    <img src="icon-192.png" alt="" width="48" height="48">
+    <img src="icon-192-v2.png" alt="" width="48" height="48">
     <div class="ins-txt"><b>Add to home screen</b><span id="installHint">Open EV Billing like an app, with its own icon.</span></div>
     <button class="btn btn-soft" id="btnInstall" type="button">Install</button>
     <button class="ins-x" id="btnInstallX" type="button" aria-label="Hide">×</button>
@@ -782,7 +782,7 @@ function receiptText(r) {
   return `${STATION}\nCharging receipt${r.bill && r.bill !== 'Pending' ? ' ' + r.bill : ''}\n` +
     `Date: ${r.date}, ${r.time}\nCar: ${r.car}\nUnits: ${fmtUnits(r.units)} kWh\nRate: ${price(r.rate)}/kWh\nAmount: ${money(r.amount)}\nPaid by: ${r.payment}\nThank you!`;
 }
-function loadLogo() { return new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = 'logo.png'; }); }
+function loadLogo() { return new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = 'logo-v2.png'; }); }
 async function receiptBlob(r) {
   const W = 900, P = 64, F = '-apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, "Segoe UI", Roboto, sans-serif';
   const lines = [['Date', `${r.date}, ${r.time}`], ['Car number', r.car], ['Units', fmtUnits(r.units) + ' kWh'], ['Rate', price(r.rate) + ' / kWh'], ['Payment', r.payment]];
