@@ -223,8 +223,8 @@
    ===================================================================== */
 :root {
   --bg: #E9EEF8; --card: rgba(255,255,255,.62); --fill: rgba(255,255,255,.52); --fill-2: rgba(120,128,150,.14); --seg-on: rgba(255,255,255,.95);
-  --label: #14161C; --label-2: #3B3F4A; --label-3: #8A8FA0; --sep: rgba(60,66,90,.13);
-  --blue: #0A74FF; --blue-hi: #4FA8FF; --blue-lo: #0A5EEB; --blue-s: rgba(10,116,255,.12); --blue-ring: rgba(10,116,255,.26);
+  --label: #14161C; --label-2: #3B3F4A; --label-3: #646A7C; --sep: rgba(60,66,90,.13);
+  --blue: #0A67E6; --blue-hi: #4FA8FF; --blue-lo: #0A5EEB; --blue-s: rgba(10,116,255,.12); --blue-ring: rgba(10,116,255,.26);
   --green-solid: #30C85A;
   --glass: rgba(255,255,255,.58); --glass-strong: rgba(255,255,255,.78); --glass-edge: rgba(255,255,255,.75); --glass-edge-lo: rgba(255,255,255,.18);
   --bar: rgba(255,255,255,.62); --scrim: rgba(20,24,40,.28);
@@ -238,7 +238,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #05070F; --card: rgba(40,46,66,.52); --fill: rgba(255,255,255,.07); --fill-2: rgba(160,170,210,.18); --seg-on: rgba(255,255,255,.22);
-    --label: #F4F6FC; --label-2: #D6DAE8; --label-3: #7F86A0; --sep: rgba(200,210,255,.14);
+    --label: #F4F6FC; --label-2: #D6DAE8; --label-3: #9AA1BA; --sep: rgba(200,210,255,.14);
     --blue: #3D95FF; --blue-hi: #6DB2FF; --blue-lo: #1F78F5; --blue-s: rgba(61,149,255,.22); --blue-ring: rgba(61,149,255,.42);
     --glass: rgba(34,40,62,.52); --glass-strong: rgba(30,36,58,.80); --glass-edge: rgba(255,255,255,.20); --glass-edge-lo: rgba(255,255,255,.05);
     --bar: rgba(26,32,52,.58); --scrim: rgba(0,0,6,.55);
@@ -377,13 +377,13 @@ body::before { display: none; }
 
 /* Manual light / dark switch (overrides the phone's setting) */
 :root[data-theme="light"] { color-scheme: light; --bg: #F2F2F7; --card: rgba(255,255,255,.9); --fill: rgba(120,128,150,.10); --fill-2: rgba(120,128,150,.14); --seg-on: rgba(255,255,255,.95);
-  --label: #14161C; --label-2: #3B3F4A; --label-3: #8A8FA0; --sep: rgba(60,66,90,.13); --blue: #0A74FF; --blue-hi: #4FA8FF; --blue-lo: #0A5EEB; --blue-s: rgba(10,116,255,.12); --blue-ring: rgba(10,116,255,.26);
+  --label: #14161C; --label-2: #3B3F4A; --label-3: #646A7C; --sep: rgba(60,66,90,.13); --blue: #0A67E6; --blue-hi: #4FA8FF; --blue-lo: #0A5EEB; --blue-s: rgba(10,116,255,.12); --blue-ring: rgba(10,116,255,.26);
   --green: #248A3D; --green-s: rgba(52,199,89,.15); --green-solid: #30C85A; --orange: #B25000; --orange-s: rgba(255,149,0,.16); --red: #D70015; --red-s: rgba(255,59,48,.11);
   --glass: rgba(255,255,255,.82); --glass-strong: rgba(255,255,255,.94); --glass-edge: rgba(255,255,255,.75); --glass-edge-lo: rgba(255,255,255,.18); --bar: rgba(255,255,255,.78); --scrim: rgba(20,24,40,.28);
   --shadow: 0 1px 0 rgba(255,255,255,.7) inset, 0 10px 30px -12px rgba(30,50,110,.22), 0 2px 6px -2px rgba(30,50,110,.08);
   --shadow-lg: 0 1px 0 rgba(255,255,255,.8) inset, 0 30px 70px -24px rgba(20,36,90,.42), 0 8px 20px -8px rgba(20,36,90,.14); }
 :root[data-theme="dark"] { color-scheme: dark; --bg: #000000; --card: rgba(34,36,44,.9); --fill: rgba(255,255,255,.08); --fill-2: rgba(160,170,210,.18); --seg-on: rgba(255,255,255,.22);
-  --label: #F4F6FC; --label-2: #D6DAE8; --label-3: #7F86A0; --sep: rgba(200,210,255,.14); --blue: #3D95FF; --blue-hi: #6DB2FF; --blue-lo: #1F78F5; --blue-s: rgba(61,149,255,.22); --blue-ring: rgba(61,149,255,.42);
+  --label: #F4F6FC; --label-2: #D6DAE8; --label-3: #9AA1BA; --sep: rgba(200,210,255,.14); --blue: #3D95FF; --blue-hi: #6DB2FF; --blue-lo: #1F78F5; --blue-s: rgba(61,149,255,.22); --blue-ring: rgba(61,149,255,.42);
   --green: #30D158; --green-s: rgba(48,209,88,.18); --green-solid: #30D158; --orange: #FF9F0A; --orange-s: rgba(255,159,10,.18); --red: #FF453A; --red-s: rgba(255,69,58,.18);
   --glass: rgba(40,42,52,.72); --glass-strong: rgba(34,36,46,.92); --glass-edge: rgba(255,255,255,.20); --glass-edge-lo: rgba(255,255,255,.05); --bar: rgba(28,30,40,.78); --scrim: rgba(0,0,6,.55);
   --shadow: 0 1px 0 rgba(255,255,255,.09) inset, 0 12px 34px -12px rgba(0,0,0,.6);
@@ -408,9 +408,102 @@ body::before { display: none; }
 #btnBio.on { background: var(--blue-s); border-color: transparent; }
 .toast { width: max-content; position: fixed; left: 50%; top: calc(14px + var(--sat)); transform: translateX(-50%); z-index: 80; max-width: min(92vw, 420px); padding: 12px 18px; border-radius: 999px; font-size: 14px; font-weight: 600; text-align: center;
   background: var(--glass-strong); color: var(--label); border: 1px solid var(--glass-edge); box-shadow: var(--shadow-lg); -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%); animation: sheet .45s var(--spring) both; }
+
+/* =====================================================================
+   Refinement pass: type scale, spacing, accessible targets and focus,
+   readable contrast, responsive layouts for tablet and desktop.
+   ===================================================================== */
+:root { --t-caption: 12px; --t-foot: 13px; --t-callout: 15px; --t-body: 16px; --t-head: 17px;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", system-ui, "Segoe UI", Roboto, sans-serif; }
+html { -webkit-text-size-adjust: 100%; text-rendering: optimizeLegibility; scroll-behavior: smooth; }
+body { font-family: var(--font); font-size: var(--t-body); line-height: 1.47; letter-spacing: -.011em; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; font-synthesis: none; }
+button, input, select, textarea { font-family: inherit; }
+h1, h2, h3 { text-wrap: balance; }
+h2, .rowhead h2 { font-size: clamp(22px, 1.1vw + 19px, 28px); letter-spacing: -.03em; line-height: 1.15; }
+.hd h1 { letter-spacing: -.028em; line-height: 1.15; }
+small, label, .stat small, .meta, .hd p, .xnote, .rowhead span { letter-spacing: 0; }
+.stat small { font-size: var(--t-foot); font-weight: 600; color: var(--label-2); }
+.stat b { letter-spacing: -.025em; line-height: 1.15; }
+.stat.main b, .stat.wide b { font-size: clamp(30px, 1.6vw + 24px, 40px); }
+label { font-size: var(--t-foot); }
+::placeholder { color: var(--label-3); opacity: 1; }
+
+/* readable colours: every text colour here meets 4.5:1 on its surface */
+.btn-dark, .btn-main, .xrow.rem, .chip.on, .xchip.on { background: linear-gradient(180deg, #0F6CF5, #0A5AE0); }
+.stat.main b, .stat.wide b, .amount b { background: linear-gradient(180deg, var(--blue), var(--blue-lo)); -webkit-background-clip: text; background-clip: text; }
+
+/* touch-friendly targets (44pt) */
+.btn, select.field { min-height: 44px; }
+.icon-btn { width: 44px; height: 44px; }
+.seg button, .xseg button { min-height: 44px; }
+#chips .chip { min-height: 40px; background: var(--fill-2); }
+#chips .chip.on { background: linear-gradient(180deg, #0F6CF5, #0A5AE0); }
+.del, .xdel, .xchip .xx { position: relative; }
+.del::after, .xdel::after, .xchip .xx::after { content: ""; position: absolute; inset: -8px; }
+@media (pointer: coarse) { #chips .chip { min-height: 44px; } .field { min-height: 48px; } }
+
+/* focus: a clear ring for keyboard users only */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+.field:focus-visible, .plate input:focus-visible, .custom input:focus-visible, .q:focus-visible { outline: none; }
+nav button:focus-visible { outline-offset: -4px; }
+.ph:focus-visible { outline-offset: -4px; }
+.skip { position: fixed; left: 16px; top: -80px; z-index: 200; padding: 12px 20px; border-radius: 999px; background: var(--blue); color: #fff; font-weight: 600; text-decoration: none; transition: top .25s var(--spring); }
+.skip:focus { top: calc(12px + var(--sat)); }
+
+/* calmer card rhythm */
+.xdash .xnote { text-align: center; margin: 14px 0 10px; }
+.card { padding: 22px; }
+
+/* tablet */
+@media (min-width: 600px) and (max-width: 1023px) {
+  .stats { grid-template-columns: repeat(4, 1fr); } .stat.main { grid-column: 1 / -1; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+}
+@media (min-width: 768px) {
+  .card { padding: 28px; } .login { padding: 36px 32px 32px; max-width: 460px; }
+  header { padding: 28px 6px 28px; } .logo { width: 56px; height: 56px; border-radius: 17px; } .hd h1 { font-size: 24px; }
+  .pcard { width: min(480px, 100%); } .xcard { width: min(520px, 100%); }
+}
+/* staff app: a wider, roomier single column on tablets and desktops */
+@media (min-width: 768px) { body:has(nav) .wrap { max-width: 640px; padding-left: 24px; padding-right: 24px; } }
+@media (min-width: 1100px) { body:has(nav) .wrap { max-width: 680px; } body:has(nav) header { padding-top: 40px; } }
+/* desktop admin */
+@media (min-width: 1024px) {
+  body:not(:has(nav)) .wrap { max-width: 1200px; padding-left: 32px; padding-right: 32px; }
+  body:not(:has(nav)) .grid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+  body:not(:has(nav)) .stats { gap: 12px; }
+}
+
+/* dark-mode contrast and tablet tile layout */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .stat.main b, :root:not([data-theme="light"]) .stat.wide b, :root:not([data-theme="light"]) .amount b { background-image: linear-gradient(180deg, var(--blue-hi), var(--blue)); } }
+:root[data-theme="dark"] .stat.main b, :root[data-theme="dark"] .stat.wide b, :root[data-theme="dark"] .amount b { background-image: linear-gradient(180deg, var(--blue-hi), var(--blue)); }
+@media (min-width: 600px) and (max-width: 1023px) { .stats2 { grid-template-columns: repeat(3, 1fr); } .stats2 .stat.main { grid-column: auto; } }
+
+/* user preferences */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+@media (prefers-contrast: more) {
+  :root, :root[data-theme="light"] { --label-2: #14161C; --label-3: #3B3F4A; --sep: rgba(0,0,0,.45); --glass-edge: rgba(0,0,0,.5); --fill: rgba(0,0,0,.08); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --label-2: #FFFFFF; --label-3: #E5E7F0; --sep: rgba(255,255,255,.55); --glass-edge: rgba(255,255,255,.6); --fill: rgba(255,255,255,.14); } }
+  :root[data-theme="dark"] { --label-2: #FFFFFF; --label-3: #E5E7F0; --sep: rgba(255,255,255,.55); --glass-edge: rgba(255,255,255,.6); --fill: rgba(255,255,255,.14); }
+  .card, .pcard, .xcard, .receipt, .btn, .field, .chip { border-width: 1.5px; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .card, .pcard, .xcard, .receipt, .login, .install, .xdash, nav, .btn, .icon-btn, .net, .toast, .veil { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  :root, :root[data-theme="light"] { --glass: #fff; --glass-strong: #fff; --bar: #fff; --card: #fff; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --glass: #1c1e28; --glass-strong: #1c1e28; --bar: #1c1e28; --card: #1c1e28; } }
+  :root[data-theme="dark"] { --glass: #1c1e28; --glass-strong: #1c1e28; --bar: #1c1e28; --card: #1c1e28; }
+}
+@media (forced-colors: active) {
+  .btn, .icon-btn, .chip, .field, .seg, .card, .sale { border: 1px solid CanvasText; }
+  .chip.on, .seg button.on, nav button.on, .ropt.on { outline: 3px solid Highlight; }
+}
 </style>
 </head>
 <body>
+<a class="skip" id="skipLink" href="#portal" hidden>Skip to sales</a>
 <div class="wrap">
   <header>
     <div class="logo"><img src="logo.png" alt="Sona Chandi EV Charging Station" width="46" height="46"></div>
@@ -439,7 +532,7 @@ body::before { display: none; }
   </section>
 
   <!-- Portal -->
-  <main id="portal" class="hidden">
+  <main id="portal" class="hidden" tabindex="-1">
     <section class="card">
       <div class="filters">
         <div class="chips" id="chips">
@@ -1170,5 +1263,55 @@ showHead();
 if (sess.get('pin')) load(); else showLogin();
 </script>
 <div class="toast hidden" id="toast" role="status"></div>
+<script>
+/* Accessibility helpers: dialog focus handling, button states, labels */
+(function () {
+  const doc = document, body = doc.body;
+  const FOC = 'a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+  const DLG = '.veil, div.lb';
+  const openers = new Map(); let was = new Set(), raf = 0, lastOut = null;
+  const track = (e) => { const t = e.target.closest && e.target.closest('button,a,[tabindex],input,select,textarea'); if (t && !t.closest(DLG)) lastOut = t; };
+  doc.addEventListener('pointerdown', track, true); doc.addEventListener('focusin', track, true);
+  const visibleDialogs = () => [...doc.querySelectorAll(DLG)].filter(e => !e.classList.contains('hidden'));
+  function dialogs() {
+    const now = visibleDialogs(), set = new Set(now);
+    [...body.children].forEach(c => {
+      if (c.tagName === 'SCRIPT' || c.classList.contains('toast') || c.classList.contains('skip')) return;
+      const holds = c.matches(DLG) || c.querySelector('.veil:not(.hidden), div.lb:not(.hidden)');
+      c.inert = !!now.length && !holds;
+    });
+    body.style.overflow = now.length ? 'hidden' : '';
+    now.forEach(d => { if (!was.has(d)) {
+      openers.set(d, lastOut || doc.activeElement);
+      requestAnimationFrame(() => { if (d.contains(doc.activeElement)) return; (d.querySelector('input:not([type=hidden]),select,textarea') || d.querySelector(FOC))?.focus({ preventScroll: true }); });
+    } });
+    was.forEach(d => { if (!set.has(d)) { const o = openers.get(d); openers.delete(d); if (o && doc.contains(o) && o.focus && !o.closest('[inert]')) o.focus({ preventScroll: true }); } });
+    was = set;
+  }
+  function labels() {
+    doc.querySelectorAll('#chips .chip, .seg button, .xseg button, .ropt').forEach(b => b.setAttribute('aria-pressed', b.classList.contains('on')));
+    doc.querySelectorAll('nav button').forEach(b => b.classList.contains('on') ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+    doc.querySelectorAll('.seg, .xseg, #chips, #repOpts').forEach(g => { if (!g.getAttribute('role')) g.setAttribute('role', 'group'); });
+    doc.querySelectorAll('button[title]:not([aria-label]), a[title]:not([aria-label])').forEach(b => b.setAttribute('aria-label', b.title));
+    doc.querySelectorAll('svg:not([aria-hidden])').forEach(s => { s.setAttribute('aria-hidden', 'true'); s.setAttribute('focusable', 'false'); });
+    doc.querySelectorAll('.toast:not([role])').forEach(t => { t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite'); });
+    const skip = doc.getElementById('skipLink'), portal = doc.getElementById('portal');
+    if (skip && portal) skip.hidden = portal.classList.contains('hidden');
+  }
+  const run = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { dialogs(); labels(); }); };
+  new MutationObserver(run).observe(body, { attributes: true, attributeFilter: ['class'], subtree: true, childList: true });
+  run();
+  doc.addEventListener('keydown', (e) => {
+    const d = visibleDialogs().pop(); if (!d) return;
+    if (e.key === 'Escape') { setTimeout(() => { if (!d.classList.contains('hidden')) d.querySelector('[id$="Cancel"],[id*="Close"],[id*="close"],[data-close]')?.click(); }, 0); return; }
+    if (e.key !== 'Tab') return;
+    const f = [...d.querySelectorAll(FOC)].filter(x => x.offsetParent !== null || x === doc.activeElement); if (!f.length) return;
+    const a = doc.activeElement, first = f[0], last = f[f.length - 1];
+    if (!d.contains(a)) { e.preventDefault(); first.focus(); }
+    else if (e.shiftKey && a === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus(); }
+  });
+})();
+</script>
 </body>
 </html>
