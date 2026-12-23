@@ -558,7 +558,7 @@ nav button:focus-visible { outline-offset: -4px; }
       <div class="stats stats2">
         <div class="stat"><small>Expenses</small><b id="sExp">Rs 0</b></div>
         <div class="stat"><small>Staff salaries</small><b id="sSal">Rs 0</b></div>
-        <div class="stat main" id="sNetBox"><small>Remaining after expenses</small><b id="sNet">Rs 0</b></div>
+        <div class="stat main" id="sNetBox"><small id="sNetLbl">Remaining this month</small><b id="sNet">Rs 0</b><small id="sNetSub"></small></div>
       </div>
     </section>
     <div class="rowhead act"><h2>Expenses &amp; salaries</h2><button class="btn btn-dark" id="btnAddExp" type="button">+ Add</button></div>
@@ -672,6 +672,8 @@ const thumb = (id, w) => `https://drive.google.com/thumbnail?id=${encodeURICompo
 const cleanTime = (t) => { const s = String(t == null ? '' : t); if (/\b(AM|PM)\b/i.test(s)) return s.trim(); const m = s.match(/(\d{1,2}):(\d{2})/); if (!m) return s; let h = +m[1]; const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return h + ':' + m[2] + ' ' + ap; };
 const fixRows = (a) => (a || []).map(x => (x && x.time != null) ? { ...x, time: cleanTime(x.time) } : x);
 let rows = [], shown = 0, range = 'today';
+/* every sale of the month being viewed: expenses come out of this, not out of one day's sales */
+let monthRows = null, monthCapped = false, loadSeq = 0;
 const PAGE = 60;
 
 async function api(body) {
@@ -717,6 +719,18 @@ function bounds() {
   if (range === 'custom') { const f = $('dFrom').value || iso(d), t = $('dTo').value || f; return f <= t ? [f, t] : [t, f]; }
   return ['', ''];
 }
+/* full calendar month(s) behind the selected dates; a custom range can cover more than one */
+function monthBounds() {
+  const [f, t] = bounds();
+  if (!f) return ['', ''];
+  const [y, m] = t.split('-').map(Number);
+  return [(range === 'custom' ? f : t).slice(0, 7) + '-01', iso(new Date(y, m, 0))];
+}
+function monthText([f, t]) {
+  if (!f) return 'All time';
+  const nice = (s) => new Date(s + 'T12:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  return f.slice(0, 7) === t.slice(0, 7) ? nice(f) : `${nice(f)} to ${nice(t)}`;
+}
 function rangeText([f, t]) {
   if (!f) return 'All sales';
   const nice = (s) => new Date(s + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -736,15 +750,23 @@ $('payF').addEventListener('change', render);
 /* ---------- load and show ---------- */
 async function load() {
   const btn = $('btnRefresh'); btn.classList.add('spin');
-  const b = bounds();
+  const b = bounds(), mb = monthBounds(), seq = ++loadSeq;
+  // the selection already holds the whole month when it starts on the 1st and runs to the end or to today
+  const whole = !b[0] || (b[0] === mb[0] && (b[1] === mb[1] || b[1] >= iso(new Date())));
   try {
-    const r = await api({ action: 'admin', from: b[0], to: b[1] });
+    const [r, mr] = await Promise.all([
+      api({ action: 'admin', from: b[0], to: b[1] }),
+      whole ? null : api({ action: 'admin', from: mb[0], to: mb[1] }).catch(() => ({ ok: false })),
+    ]);
+    if (seq !== loadSeq) return false;
     if (!r.ok) {
       if (/PIN/.test(r.error || '')) { sess.set('pin', ''); showLogin(r.error); return false; }
       throw new Error(r.error || 'The Sheet refused.');
     }
     if (r.config) { config = { ...r.config, station: STATION }; store.set('config', config); }
     rows = fixRows(r.rows);
+    const month = whole ? r : mr;
+    monthRows = month.ok ? (whole ? rows : fixRows(month.rows)) : null; monthCapped = !!month.capped;
     $('loginCard').classList.add('hidden'); $('portal').classList.remove('hidden'); $('hbtns').classList.remove('hidden');
     showHead();
     $('rangeLbl').textContent = rangeText(b) + (r.capped ? ' · showing the latest 2,000' : '');
@@ -752,6 +774,7 @@ async function load() {
     syncExpenses();
     return true;
   } catch (e) {
+    if (seq !== loadSeq) return false;
     if (!$('portal').classList.contains('hidden')) $('grid').replaceChildren(h('div', { class: 'empty', text: e.network ? 'Could not reach the Sheet. Check the internet and tap Refresh.' : e.message }));
     else showLogin(e.network ? 'Could not reach the Sheet. Check the internet.' : e.message);
     return false;
@@ -872,8 +895,17 @@ function expTotals() {
   const b = bounds(), items = expenses.filter(e => inRange(e, b)).sort((p, q) => q.date.localeCompare(p.date) || q.id.localeCompare(p.id));
   const sum = (f) => items.filter(f).reduce((s, x) => s + Number(x.amount), 0);
   const exp = sum(x => x.type !== 'salary'), sal = sum(x => x.type === 'salary'), sales = rows.reduce((s, x) => s + (Number(x.amount) || 0), 0);
-  return { b, items, exp, sal, sales, net: sales - exp - sal };
+  return { b, items, exp, sal, sales, month: monthTotals() };
 }
+/* what is left = the whole month's sales minus the whole month's expenses and salaries */
+function monthTotals() {
+  const b = monthBounds(), items = expenses.filter(e => inRange(e, b));
+  const sum = (f) => items.filter(f).reduce((s, x) => s + Number(x.amount), 0);
+  const exp = sum(x => x.type !== 'salary'), sal = sum(x => x.type === 'salary');
+  const sales = monthRows ? monthRows.reduce((s, x) => s + (Number(x.amount) || 0), 0) : null;
+  return { b, exp, sal, sales, net: sales === null ? null : sales - exp - sal };
+}
+const moneyOr = (v) => v === null ? '—' : money(v);
 function syncText() {
   return expSync === 'on' ? 'Saved in the Sheet, so every phone sees the same list.' : expSync === 'off' ? 'Saved on this phone only. Add the Sheet script update to share them across phones.' : 'Saved on this phone.';
 }
@@ -893,12 +925,15 @@ function fillExpList(box, items) {
 }
 function renderExpenses() {
   const t = expTotals();
-  $('sExp').textContent = money(t.exp); $('sSal').textContent = money(t.sal); $('sNet').textContent = money(t.net); $('sNetBox').classList.toggle('neg', t.net < 0);
+  const m = t.month;
+  $('sExp').textContent = money(t.exp); $('sSal').textContent = money(t.sal); $('sNet').textContent = moneyOr(m.net); $('sNetBox').classList.toggle('neg', m.net < 0);
+  $('sNetLbl').textContent = `Remaining · ${monthText(m.b)}`;
+  $('sNetSub').textContent = m.sales === null ? 'Could not load this month’s sales. Tap Refresh.' : `Sales ${money(m.sales)} − expenses & salaries ${money(m.exp + m.sal)}` + (monthCapped ? ' · latest 2,000 sales only' : '');
   fillExpList($('dList'), t.items); $('dSync').textContent = syncText();
   if (!$('expVeil').classList.contains('hidden')) {
-    $('xRange').textContent = rangeText(t.b);
-    $('xSales').textContent = money(t.sales); $('xExp').textContent = money(t.exp); $('xSal').textContent = money(t.sal); $('xLeft').textContent = money(t.net);
-    $('xRem').classList.toggle('neg', t.net < 0);
+    $('xRange').textContent = monthText(m.b);
+    $('xSales').textContent = moneyOr(m.sales); $('xExp').textContent = money(m.exp); $('xSal').textContent = money(m.sal); $('xLeft').textContent = moneyOr(m.net);
+    $('xRem').classList.toggle('neg', m.net < 0);
     fillExpList($('xList'), t.items); $('xSync').textContent = syncText();
   }
 }
@@ -958,7 +993,7 @@ function addExp() {
   const e = { id: uid(), date, type: xType, name, amount, note: $('xNote').value.trim() };
   expenses.push(e); saveExp();
   $('xName').value = ''; $('xAmt').value = ''; $('xNote').value = ''; renderStaff();
-  const b = bounds(); xmsg(inRange(e, b) ? 'Saved and deducted from the total.' : `Saved for ${niceDate(date)}. It is outside the dates you are viewing.`);
+  xmsg(inRange(e, monthBounds()) ? 'Saved and deducted from this month’s sales.' : `Saved for ${niceDate(date)}. It is outside the month you are viewing.`);
   renderExpenses(); pushExp(e); $('xName').focus();
 }
 $('xAdd').addEventListener('click', addExp);
@@ -1025,7 +1060,7 @@ $('btnDelOk').addEventListener('click', async () => {
   try {
     const res = await api({ action: 'deleteSale', bill: r.bill, car: r.car, pin });
     if (!res.ok) return fail(/unknown|unsupported|not supported|invalid action/i.test(res.error || '') ? 'The Sheet script does not have the delete update yet.' : (res.error || 'The Sheet refused to delete this sale.'));
-    rows = rows.filter(x => x !== r); closeDel(); render();
+    rows = rows.filter(x => x !== r); if (monthRows) monthRows = monthRows.filter(x => x.bill !== r.bill || x.car !== r.car); closeDel(); render();
     const t = $('sub'); t.textContent = `Deleted ${r.bill}`; setTimeout(showHead, 4000);
     load();
   } catch (e) { fail('No internet. Try again when online.'); }
@@ -1106,19 +1141,25 @@ function buildReport(kind) {
   y = 124;
 
   const expItems = t.items.filter(x => x.type !== 'salary'), salItems = t.items.filter(x => x.type === 'salary');
-  const boxes = kind === 'all'
-    ? [['Total sales', money(t.sales)], ['Expenses', money(t.exp)], ['Staff salaries', money(t.sal)], ['Remaining', money(t.net)]]
-    : kind === 'expense'
-      ? [['Total expenses', money(t.exp)], ['Entries', String(expItems.length)]]
-      : [['Total salaries paid', money(t.sal)], ['Staff paid', String(new Set(salItems.map(x => x.name.toLowerCase())).size)], ['Payments', String(salItems.length)]];
-  const gap = 10, bw = (TW - gap * (boxes.length - 1)) / boxes.length;
-  boxes.forEach(([k, v], i) => {
-    const x = M + i * (bw + gap);
-    d.rect(x, y, bw, 58, PANEL);
-    d.text(k, x + 12, y + 21, { size: 8.5, color: GREY, max: bw - 20 });
-    d.text(v, x + 12, y + 43, { size: 16, bold: true, color: k === 'Remaining' && t.net < 0 ? [215, 0, 21] : INK, max: bw - 20 });
-  });
-  y += 58 + 28;
+  const drawBoxes = (boxes, neg) => {
+    const gap = 10, bw = (TW - gap * (boxes.length - 1)) / boxes.length;
+    boxes.forEach(([k, v], i) => {
+      const x = M + i * (bw + gap);
+      d.rect(x, y, bw, 58, PANEL);
+      d.text(k, x + 12, y + 21, { size: 8.5, color: GREY, max: bw - 20 });
+      d.text(v, x + 12, y + 43, { size: 16, bold: true, color: k === 'Remaining' && neg ? [215, 0, 21] : INK, max: bw - 20 });
+    });
+    y += 58;
+  };
+  if (kind === 'all') {
+    drawBoxes([['Total sales', money(t.sales)], ['Expenses', money(t.exp)], ['Staff salaries', money(t.sal)]]);
+    const m = t.month, val = (v) => v === null ? 'Not loaded' : money(v);
+    y += 22; d.text('Month summary: ' + monthText(m.b), M, y, { size: 12.5, bold: true }); y += 12;
+    drawBoxes([['Month sales', val(m.sales)], ['Month expenses', money(m.exp)], ['Month salaries', money(m.sal)], ['Remaining', val(m.net)]], m.net < 0);
+  } else drawBoxes(kind === 'expense'
+    ? [['Total expenses', money(t.exp)], ['Entries', String(expItems.length)]]
+    : [['Total salaries paid', money(t.sal)], ['Staff paid', String(new Set(salItems.map(x => x.name.toLowerCase())).size)], ['Payments', String(salItems.length)]]);
+  y += 28;
 
   function table(title, cols, data, foot) {
     need(70);
