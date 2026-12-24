@@ -13,9 +13,19 @@
     bar.classList.add('lens');
   };
   const rest = () => (tabs ? place(bar.querySelector('button.on')) : bar.classList.remove('lens'));
-  bar.addEventListener('pointerdown', (e) => { const b = e.target.closest('button'); if (b) { clearTimeout(timer); place(b); } });
-  bar.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; place(b); clearTimeout(timer); timer = setTimeout(rest, tabs ? 0 : 900); });
+  bar.addEventListener('pointerdown', (e) => { const b = e.target.closest('button'); if (b && b.parentElement === bar) { clearTimeout(timer); place(b); } });
+  bar.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.parentElement !== bar) return; place(b); clearTimeout(timer); timer = setTimeout(rest, tabs ? 0 : 900); });
   bar.addEventListener('pointercancel', rest);
   new ResizeObserver(rest).observe(bar);
   rest();
+})();
+
+/* "More" menu in the owner portal (phones and tablets): price, theme and unlock, with their names */
+(function () {
+  const bar = document.getElementById('hbtns'), toggle = document.getElementById('btnMenu');
+  if (!bar || !toggle) return;
+  const set = (open) => { bar.classList.toggle('open', open); toggle.setAttribute('aria-expanded', String(open)); };
+  toggle.addEventListener('click', () => set(!bar.classList.contains('open')));
+  document.addEventListener('click', (e) => { if (!e.target.closest('#btnMenu')) set(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && bar.classList.contains('open')) { set(false); toggle.focus(); } });
 })();

@@ -400,3 +400,16 @@ nav button.on { background: var(--fill); color: var(--blue); font-weight: 600; }
 /* a queued bill the Sheet refused */
 .problem { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; padding: 10px 12px; border-radius: var(--r-s); background: var(--red-s); color: var(--red); font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
 .problem .drop { color: var(--red); background: var(--surface); }
+
+/* "More" menu: a labelled popover above the dock; on desktop the sidebar just lists everything */
+.menu { display: contents; }
+@media (min-width: 1024px) { .hbtns .menu-toggle { display: none; } }
+@media (max-width: 1023px) {
+  .menu { display: none; position: absolute; right: 0; bottom: calc(100% + 10px); width: 220px; padding: 6px; border-radius: 22px; background: var(--surface); border: 1px solid var(--edge); box-shadow: var(--float); transform-origin: bottom right; animation: menu .3s var(--spring); }
+  .hbtns.open .menu { display: grid; }
+  .hbtns.dock .menu .btn { flex-direction: row; justify-content: flex-start; gap: 12px; height: 48px; padding: 0 14px; border-radius: 16px; font-size: 15px; }
+  .hbtns.dock .menu .lbl { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+  .hbtns.dock .menu #btnBio.on::after { top: 20px; right: 16px; }
+  .hbtns.dock .menu-toggle[aria-expanded="true"] { background: var(--fill-2); }
+}
+@keyframes menu { from { opacity: 0; scale: .85; } }
