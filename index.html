@@ -225,6 +225,7 @@ const obAll = () => ob('readonly', s => s.getAll());
 let flushing = false;
 async function flush() {
   if (flushing || !connected()) return; flushing = true;
+  let sent = 0;
   try {
     const items = (await obAll()) || [];
     items.sort((a, b) => a.takenAt - b.takenAt);
@@ -232,7 +233,7 @@ async function flush() {
       try {
         const { error, ...bill } = it;
         const r = await api('POST', null, bill);
-        if (r.ok) await obDel(it.id);
+        if (r.ok) { await obDel(it.id); sent++; }
         else {
           // never delete a refused bill: keep it on the phone, with the reason, until it uploads or someone removes it
           await obPut({ ...bill, error: r.error || 'Refused by the Sheet' });
@@ -242,6 +243,7 @@ async function flush() {
       } catch (e) { break; }   // still offline: try later
     }
   } finally { flushing = false; updatePending(); }
+  if (sent) { toast(`${sent} waiting bill${sent > 1 ? 's' : ''} uploaded`); if (!$('tab-today').classList.contains('hidden')) loadToday(); }
 }
 async function updatePending() {
   let n = 0; try { n = ((await obAll()) || []).length; } catch (e) {}
@@ -250,7 +252,13 @@ async function updatePending() {
   return n;
 }
 function setNet() { const on = navigator.onLine; const n = $('net'); n.textContent = on ? 'Online' : 'Offline'; n.classList.toggle('off', !on); }
-window.addEventListener('online', () => { setNet(); flush(); });
+/* back online, or the app reopened: upload waiting bills, get the latest price, refresh the list on screen */
+async function catchUp() {
+  if (!connected() || !navigator.onLine) return;
+  await flush(); loadConfig();
+  if (!$('tab-today').classList.contains('hidden')) loadToday();
+}
+window.addEventListener('online', () => { setNet(); catchUp(); });
 window.addEventListener('offline', setNet);
 setInterval(flush, 30000);
 
@@ -495,7 +503,7 @@ $('btnSetRate').addEventListener('click', async () => {
   finally { btn.disabled = false; btn.textContent = 'Save new price'; }
 });
 // pick up a new price made on another phone
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && connected()) loadConfig(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { setNet(); catchUp(); } });
 setInterval(() => { if (connected()) loadConfig(); }, 5 * 60e3);
 
 /* ---------- install as an app ---------- */

@@ -561,7 +561,9 @@ async function removeExp(id) {
   try { const r = await api({ action: 'deleteExpense', id }); if (r.ok) return; if (unknownAction(r.error)) { expSync = 'off'; renderExpenses(); return; } } catch (x) {}
   store.set('exp_del', [...new Set([...store.get('exp_del', []), id])]);
 }
+let syncing = false;
 async function syncExpenses() {
+  if (syncing) return; syncing = true;
   try {
     const r = await api({ action: 'listExpenses' });
     if (!r.ok) { if (unknownAction(r.error)) { expSync = 'off'; renderExpenses(); } return; }
@@ -574,7 +576,14 @@ async function syncExpenses() {
     expenses = server.concat(local); saveExp(); renderExpenses();
     for (const e of local) await pushExp(e);
   } catch (x) { /* offline: keep what is on this phone */ }
+  finally { syncing = false; }
 }
+/* back online, or the portal reopened: send expenses saved offline and reload the figures */
+const loggedIn = () => !$('portal').classList.contains('hidden') && !!sess.get('pin');
+const unsent = () => expSync !== 'off' && (expenses.some(e => !e.synced) || store.get('exp_del', []).length > 0);
+window.addEventListener('online', () => { if (loggedIn()) load(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && loggedIn() && navigator.onLine) load(); });
+setInterval(() => { if (loggedIn() && navigator.onLine && unsent()) syncExpenses(); }, 30000);
 
 /* ---------- delete a sale (owner only: needs the owner PIN typed again; the Sheet checks it too) ---------- */
 function delBtn(r) {
