@@ -1,7 +1,7 @@
 /* EV Station Billing: keeps the app on the phone so it opens fast, even with no internet.
    Bills themselves are never cached here; they go straight to the Google Sheet. */
-const CACHE = 'ev-billing-v15';
-const SHELL = ['./', './index.html', './admin.html', './manifest.webmanifest', './icon-192-v2.png', './icon-512-v2.png', './apple-touch-icon-v2.png', './logo-v2.png'];
+const CACHE = 'ev-billing-v16';
+const SHELL = ['./', './index.html', './admin.html', './app.css', './manifest.webmanifest', './icon-192-v2.png', './icon-512-v2.png', './apple-touch-icon-v2.png', './logo-v2.png'];
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {})); });
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
