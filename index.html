@@ -230,9 +230,15 @@ async function flush() {
     items.sort((a, b) => a.takenAt - b.takenAt);
     for (const it of items) {
       try {
-        const r = await api('POST', null, it);
+        const { error, ...bill } = it;
+        const r = await api('POST', null, bill);
         if (r.ok) await obDel(it.id);
-        else if (!/Busy/.test(r.error || '')) { await obDel(it.id); toast(`Bill for ${it.car} was refused: ${r.error}`); }
+        else {
+          // never delete a refused bill: keep it on the phone, with the reason, until it uploads or someone removes it
+          await obPut({ ...bill, error: r.error || 'Refused by the Sheet' });
+          if (!error) toast(`Bill for ${it.car} is not uploaded yet: ${r.error || 'the Sheet refused it'}`);
+          if (!connected()) break;   // the station key was rejected: wait for the new one
+        }
       } catch (e) { break; }   // still offline: try later
     }
   } finally { flushing = false; updatePending(); }
@@ -240,7 +246,7 @@ async function flush() {
 async function updatePending() {
   let n = 0; try { n = ((await obAll()) || []).length; } catch (e) {}
   const b = $('pendBadge'); b.textContent = n || ''; b.classList.toggle('hidden', !n);
-  const m = $('pendingMsg'); m.textContent = n ? `${n} bill${n > 1 ? 's' : ''} saved on this phone, waiting for internet to upload.` : ''; m.classList.toggle('hidden', !n);
+  const m = $('pendingMsg'); m.textContent = n ? `${n} bill${n > 1 ? 's' : ''} saved on this phone, waiting to upload.` : ''; m.classList.toggle('hidden', !n);
   return n;
 }
 function setNet() { const on = navigator.onLine; const n = $('net'); n.textContent = on ? 'Online' : 'Offline'; n.classList.toggle('off', !on); }
@@ -290,9 +296,12 @@ $('btnSave').addEventListener('click', async () => {
   if (!(u > 0 && u <= 1000)) return showErr('Enter the units charged (kWh).');
   if (!connected()) return showErr('Enter the station key first (see the top of this page).');
   $('formMsg').classList.add('hidden');
+  const btn = $('btnSave'); btn.disabled = true;
+  if (!(config.rate > 0)) await loadConfig();
+  if (!(config.rate > 0)) { btn.disabled = false; return showErr('The price has not loaded yet. Connect to the internet, then save again.'); }
   const staff = $('staff').value.trim(); store.set('staff', staff);
   const entry = { id: crypto.randomUUID(), car, units: u, payment, phone: $('phone').value.trim(), staff, note: $('note').value.trim(), photo: photoData, takenAt: Date.now() };
-  const btn = $('btnSave'); btn.disabled = true; btn.textContent = 'Saving…';
+  btn.textContent = 'Saving…';
   try {
     await obPut(entry);   // kept on the phone first, removed once the Sheet has it
     try {
@@ -399,12 +408,23 @@ function itemEl(r, opts = {}) {
   const right = h('div', { class: 'right' }, opts.pending ? h('span', { class: 'chip wait', text: 'Waiting' }) : pay);
   const meta = h('div', { class: 'meta', text: `${opts.withDate ? r.date + ' · ' : ''}${r.time} · ${fmtUnits(r.units)} kWh${r.bill && !opts.pending ? ' · ' + r.bill : ''}` });
   const link = r.photo ? h('a', { href: r.photo, target: '_blank', rel: 'noopener', text: 'Meter photo' }) : null;
-  return h('div', { class: 'item' }, h('div', { class: 'car', text: r.car }), h('div', { class: 'amt', text: money(r.amount) }), meta, link ? h('div', { class: 'right' }, link, right) : right);
+  let problem = null;
+  if (opts.pending && r.error) {
+    const del = h('button', { class: 'btn drop', type: 'button', text: 'Remove' }); let armed = 0;
+    del.addEventListener('click', async () => {
+      if (!armed) { del.textContent = 'Tap again to delete this bill'; armed = setTimeout(() => { armed = 0; del.textContent = 'Remove'; }, 3000); return; }
+      clearTimeout(armed); await obDel(r.id); updatePending(); loadToday();
+    });
+    problem = h('div', { class: 'problem' }, h('span', { text: `Not uploaded: ${r.error}` }), del);
+  }
+  const item = h('div', { class: 'item' }, h('div', { class: 'car', text: r.car }), h('div', { class: 'amt', text: money(r.amount) }), meta, link ? h('div', { class: 'right' }, link, right) : right);
+  if (problem) item.appendChild(problem);
+  return item;
 }
 async function loadToday() {
   const btn = $('btnRefresh'); btn.classList.add('spin');
   const list = $('todayList');
-  const pend = ((await obAll().catch(() => [])) || []).map(e => ({ car: e.car, units: e.units, amount: Math.round(e.units * (config.rate || 0)), payment: e.payment, time: new Date(e.takenAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) }));
+  const pend = ((await obAll().catch(() => [])) || []).map(e => ({ id: e.id, error: e.error, car: e.car, units: e.units, amount: Math.round(e.units * (config.rate || 0)), payment: e.payment, time: new Date(e.takenAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) }));
   try {
     const r = await api('GET', { action: 'today' });
     if (!r.ok) throw new Error(r.error);

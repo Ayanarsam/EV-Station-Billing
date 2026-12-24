@@ -396,3 +396,7 @@ nav button.on { background: var(--fill); color: var(--blue); font-weight: 600; }
   #btnBio.on::after { content: ""; position: absolute; top: 9px; right: calc(50% - 17px); width: 8px; height: 8px; border-radius: 50%; background: var(--charge); }
   .dock .badge { top: 1px; font-size: 11px; }
 }
+
+/* a queued bill the Sheet refused */
+.problem { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; padding: 10px 12px; border-radius: var(--r-s); background: var(--red-s); color: var(--red); font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
+.problem .drop { color: var(--red); background: var(--surface); }
