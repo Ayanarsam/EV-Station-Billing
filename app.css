@@ -274,7 +274,7 @@ nav button.on { background: var(--fill); color: var(--blue); font-weight: 600; }
 .admin .stats2 .stat:not(.main) { padding-bottom: 0; }
 #sNetBox { padding: 0 0 4px !important; }
 #sNetBox b { color: var(--green); } #sNetBox.neg b { color: var(--red); }
-#sNetSub { margin-top: 4px; line-height: 1.4; }
+#sNetSub { margin-top: 4px; line-height: 1.4; font-weight: 700; }
 .month { display: flex; flex-direction: column; }
 .chart { margin: auto 0 0; padding-top: 20px; }
 .chart figcaption { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: 13px; color: var(--label-3); }
