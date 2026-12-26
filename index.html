@@ -464,18 +464,20 @@ function itemEl(r, opts = {}) {
 async function loadToday() {
   const btn = $('btnRefresh'); btn.classList.add('spin');
   const list = $('todayList');
-  const pend = ((await obAll().catch(() => [])) || []).map(e => ({ id: e.id, error: e.error, car: e.car, units: e.units, amount: Math.round(e.units * (config.rate || 0)), payment: e.payment, time: new Date(e.takenAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) }));
+  const pend = ((await obAll().catch(() => [])) || []).map(e => ({ id: e.id, error: e.error, car: e.car, units: e.units, amount: Math.round(e.units * (config.rate || 0)), payment: e.payment, takenAt: e.takenAt, time: new Date(e.takenAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) }));
   try {
     const r = await api('GET', { action: 'today' });
     if (!r.ok) throw new Error(r.error);
     if (r.config) { config = { ...r.config, station: STATION }; store.set('config', config); showConfig(); }
     const rows = fixRows(r.rows);
-    const all = rows.concat(pend);
+    // only waiting bills taken today count in today's totals; older ones stay listed, with their date
+    const isToday = (x) => new Date(x.takenAt).toDateString() === new Date().toDateString();
+    const all = rows.concat(pend.filter(isToday));
     const total = all.reduce((s, x) => s + x.amount, 0), cash = all.filter(x => x.payment === 'Cash').reduce((s, x) => s + x.amount, 0);
     $('sTotal').textContent = money(total); $('sCars').textContent = all.length; $('sUnits').textContent = fmtUnits(all.reduce((s, x) => s + x.units, 0));
     $('sAvg').textContent = money(all.length ? total / all.length : 0); $('sCash').textContent = 'Cash: ' + money(cash); $('sOnline').textContent = 'Online: ' + money(total - cash);
-    list.replaceChildren(...pend.map(x => itemEl(x, { pending: true })), ...rows.map(x => itemEl(x)));
-    if (!all.length) list.replaceChildren(h('div', { class: 'empty', text: 'No bills yet today.' }));
+    list.replaceChildren(...pend.map(x => itemEl(isToday(x) ? x : { ...x, date: new Date(x.takenAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) }, { pending: true, withDate: !isToday(x) })), ...rows.map(x => itemEl(x)));
+    if (!all.length && !pend.length) list.replaceChildren(h('div', { class: 'empty', text: 'No bills yet today.' }));
   } catch (e) {
     list.replaceChildren(...pend.map(x => itemEl(x, { pending: true })), h('div', { class: 'empty', text: e.setup ? 'Connect the Google Sheet first.' : 'Could not load from the Sheet. Check the internet and tap refresh.' }));
   } finally { btn.classList.remove('spin'); updatePending(); }

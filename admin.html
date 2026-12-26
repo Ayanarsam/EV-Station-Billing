@@ -322,13 +322,24 @@ function render() {
   if (!list.length) { $('grid').appendChild(h('div', { class: 'empty', text: 'No sales for this selection.' })); $('btnMore').classList.add('hidden'); return; }
   more();
 }
+/* the Sheet's date ('27 Dec 2026', 27/12/2026, a full date string or 2026-12-27) as 2026-12-27 */
+function dayKey(v) {
+  const s = String(v == null ? '' : v).trim();
+  if (/^\d{4}-\d\d-\d\d$/.test(s)) return s;
+  const p = (n) => String(n).padStart(2, '0');
+  let m = s.match(/^(\d{1,2})[ -]([A-Za-z]{3})[a-z]*[ -](\d{4})/);
+  if (m) { const mo = 'janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(m[2].toLowerCase()); if (mo >= 0 && mo % 3 === 0) return `${m[3]}-${p(mo / 3 + 1)}-${p(m[1])}`; }
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (m) return `${m[3]}-${p(m[2])}-${p(m[1])}`;
+  const d = new Date(s); return isNaN(d) ? '' : iso(d);
+}
 /* sales per day of the viewed month (per month for "All"), drawn from the rows already loaded */
 function renderChart() {
   const fig = $('chart'), mb = monthBounds(), b = bounds();
   fig.classList.toggle('hidden', !monthRows || !monthRows.length);
   if (!monthRows || !monthRows.length) return;
   const sums = new Map(), byMonth = !mb[0], len = byMonth ? 7 : 10;
-  for (const r of monthRows) { const k = String(r.date).slice(0, len); sums.set(k, (sums.get(k) || 0) + (Number(r.amount) || 0)); }
+  for (const r of monthRows) { const k = dayKey(r.date).slice(0, len); if (!k) continue; sums.set(k, (sums.get(k) || 0) + (Number(r.amount) || 0)); }
   let keys = [...sums.keys()].sort();
   if (!byMonth) { keys = []; for (const d = new Date(mb[0] + 'T12:00:00'); iso(d) <= mb[1]; d.setDate(d.getDate() + 1)) keys.push(iso(d)); }
   const max = Math.max(1, ...sums.values());
