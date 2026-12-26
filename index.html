@@ -222,6 +222,16 @@ async function ob(mode, fn) { const d = await db; return new Promise((res, rej) 
 const obPut = (e) => ob('readwrite', s => s.put(e));
 const obDel = (id) => ob('readwrite', s => s.delete(id));
 const obAll = () => ob('readonly', s => s.getAll());
+/* only one upload per bill at a time (also across two open copies of the app); returns false if it is already being sent */
+const sending = new Set();
+async function withBill(id, fn) {
+  if (sending.has(id)) return false;
+  sending.add(id);
+  try {
+    if (!navigator.locks) { await fn(); return true; }
+    return await navigator.locks.request('ev-bill-' + id, { ifAvailable: true }, async (lock) => { if (!lock) return false; await fn(); return true; });
+  } finally { sending.delete(id); }
+}
 let flushing = false;
 async function flush() {
   if (flushing || !connected()) return; flushing = true;
@@ -229,18 +239,24 @@ async function flush() {
   try {
     const items = (await obAll()) || [];
     items.sort((a, b) => a.takenAt - b.takenAt);
-    for (const it of items) {
+    for (const { id } of items) {
+      let stop = false;
       try {
-        const { error, ...bill } = it;
-        const r = await api('POST', null, bill);
-        if (r.ok) { await obDel(it.id); sent++; }
-        else {
-          // never delete a refused bill: keep it on the phone, with the reason, until it uploads or someone removes it
-          await obPut({ ...bill, error: r.error || 'Refused by the Sheet' });
-          if (!error) toast(`Bill for ${it.car} is not uploaded yet: ${r.error || 'the Sheet refused it'}`);
-          if (!connected()) break;   // the station key was rejected: wait for the new one
-        }
+        await withBill(id, async () => {
+          const it = await ob('readonly', s => s.get(id));   // read again: it may have uploaded since the list was made
+          if (!it) return;
+          const { error, ...bill } = it;
+          const r = await api('POST', null, bill);
+          if (r.ok) { await obDel(it.id); sent++; }
+          else {
+            // never delete a refused bill: keep it on the phone, with the reason, until it uploads or someone removes it
+            await obPut({ ...bill, error: r.error || 'Refused by the Sheet' });
+            if (!error) toast(`Bill for ${it.car} is not uploaded yet: ${r.error || 'the Sheet refused it'}`);
+            if (!connected()) stop = true;   // the station key was rejected: wait for the new one
+          }
+        });
       } catch (e) { break; }   // still offline: try later
+      if (stop) break;
     }
   } finally { flushing = false; updatePending(); }
   if (sent) { toast(`${sent} waiting bill${sent > 1 ? 's' : ''} uploaded`); if (!$('tab-today').classList.contains('hidden')) loadToday(); }
@@ -311,15 +327,17 @@ $('btnSave').addEventListener('click', async () => {
   const entry = { id: crypto.randomUUID(), car, units: u, payment, phone: $('phone').value.trim(), staff, note: $('note').value.trim(), photo: photoData, takenAt: Date.now() };
   btn.textContent = 'Saving…';
   try {
-    await obPut(entry);   // kept on the phone first, removed once the Sheet has it
-    try {
-      const r = await api('POST', null, entry);
-      if (r.ok) { await obDel(entry.id); receipt(r.row, false); }
-      else { await obDel(entry.id); showErr(r.error || 'The Sheet refused this bill.'); }
-    } catch (e) {
-      receipt({ bill: 'Pending', date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }), time: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
-        car, units: u, rate: config.rate, amount: Math.round(u * (config.rate || 0)), payment, phone: entry.phone, staff }, true);
-    }
+    await withBill(entry.id, async () => {   // held before it is stored, so the automatic retry cannot also send it
+      await obPut(entry);   // kept on the phone first, removed once the Sheet has it
+      try {
+        const r = await api('POST', null, entry);
+        if (r.ok) { await obDel(entry.id); receipt(r.row, false); }
+        else { await obDel(entry.id); showErr(r.error || 'The Sheet refused this bill.'); }
+      } catch (e) {
+        receipt({ bill: 'Pending', date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }), time: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+          car, units: u, rate: config.rate, amount: Math.round(u * (config.rate || 0)), payment, phone: entry.phone, staff }, true);
+      }
+    });
   } catch (e) { showErr('Could not save on this phone: ' + (e.message || e)); }
   finally { btn.disabled = false; btn.textContent = 'Save bill'; updatePending(); }
 });
