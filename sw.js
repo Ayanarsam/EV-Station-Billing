@@ -1,8 +1,10 @@
 /* EV Station Billing: keeps the app on the phone so it opens fast, even with no internet.
    Bills themselves are never cached here; they go straight to the Google Sheet. */
-const CACHE = 'ev-billing-v25';
+const CACHE = 'ev-billing-v26';
 const SHELL = ['./', './index.html', './admin.html', './app.css', './dock.js', './manifest.webmanifest', './icon-192-v2.png', './icon-512-v2.png', './apple-touch-icon-v2.png', './logo-v2.png'];
-self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {})); });
+/* some hosts send admin.html on to /admin; a saved copy must not remember that it was redirected, or it will not open offline */
+const plain = async (r) => r.redirected ? new Response(await r.blob(), { status: r.status, headers: r.headers }) : r;
+self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(async (u) => { const r = await fetch(u, { cache: 'reload' }); if (r.ok) await c.put(u, await plain(r)); }))).catch(() => {})); });
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
   await self.clients.claim();
@@ -12,7 +14,7 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;   // Google Sheet calls and fonts go to the network as normal
   // the page: newest from the internet when online, saved copy when offline
   if (req.mode === 'navigate') {
-    const page = /admin\.html$/.test(url.pathname) ? './admin.html' : './index.html';
+    const page = /admin(\.html)?$/.test(url.pathname) ? './admin.html' : './index.html';
     e.respondWith(fetch(req, { cache: 'no-cache' }).then(res => { if (res.ok) { const c = res.clone(); caches.open(CACHE).then(x => x.put(page, c)); } return res; })
       .catch(() => caches.match(page)));
     return;
