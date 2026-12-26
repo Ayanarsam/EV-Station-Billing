@@ -188,6 +188,7 @@ document.addEventListener('click', (e) => { if (e.target.closest('#btnTheme')) t
 const cleanTime = (t) => { const s = String(t == null ? '' : t); if (/\b(AM|PM)\b/i.test(s)) return s.trim(); const m = s.match(/(\d{1,2}):(\d{2})/); if (!m) return s; let h = +m[1]; const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return h + ':' + m[2] + ' ' + ap; };
 const fixRows = (a) => (a || []).map(x => (x && x.time != null) ? { ...x, time: cleanTime(x.time) } : x);
 let photoData = '', payment = 'Cash', toastTimer;
+const UNITS_CHECK = 100;   // above this many kWh the staff are asked to confirm
 
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.remove('hidden'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.add('hidden'), 2600); }
 function showConfig() {
@@ -196,7 +197,15 @@ function showConfig() {
   $('rateLine').textContent = config.rate ? `Rate: ${price(config.rate)} per kWh` : 'Tap here to set the price per kWh';
   updateAmount();
 }
-$('today').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
+/* the date at the top: kept right when the app stays open past midnight */
+function showDate() {
+  const t = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
+  if ($('today').textContent === t) return false;
+  $('today').textContent = t; return true;
+}
+showDate();
+const newDay = () => { if (showDate() && !$('tab-today').classList.contains('hidden')) loadToday(); };
+setInterval(newDay, 30000);
 
 /* ---------- talking to the Google Sheet ---------- */
 async function api(method, params, body) {
@@ -321,7 +330,12 @@ $('btnSave').addEventListener('click', async () => {
   if (!connected()) return showErr('Enter the station key first (see the top of this page).');
   $('formMsg').classList.add('hidden');
   const btn = $('btnSave'); btn.disabled = true;
-  if (!(config.rate > 0)) await loadConfig();
+  if (u > UNITS_CHECK && !confirm(`${fmtUnits(u)} kWh is unusually high. Is this correct?`)) { btn.disabled = false; $('units').focus(); return; }
+  // check the price again just before saving (waits 4 seconds at most, so a slow or dead line does not hold the bill)
+  const oldRate = config.rate;
+  if (!(oldRate > 0)) await loadConfig();
+  else if (navigator.onLine) { btn.textContent = 'Checking price…'; await Promise.race([loadConfig(), new Promise(r => setTimeout(r, 4000))]); btn.textContent = 'Save bill'; }
+  if (oldRate > 0 && config.rate !== oldRate) { btn.disabled = false; return showErr(`The price changed to ${price(config.rate)} per kWh. Check the new amount, then save again.`); }
   if (!(config.rate > 0)) { btn.disabled = false; return showErr('The price has not loaded yet. Connect to the internet, then save again.'); }
   const staff = $('staff').value.trim(); store.set('staff', staff);
   const entry = { id: crypto.randomUUID(), car, units: u, payment, phone: $('phone').value.trim(), staff, note: $('note').value.trim(), photo: photoData, takenAt: Date.now() };
@@ -521,8 +535,8 @@ $('btnSetRate').addEventListener('click', async () => {
   finally { btn.disabled = false; btn.textContent = 'Save new price'; }
 });
 // pick up a new price made on another phone
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { setNet(); catchUp(); } });
-setInterval(() => { if (connected()) loadConfig(); }, 5 * 60e3);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { setNet(); newDay(); catchUp(); } });
+setInterval(() => { if (connected() && document.visibilityState === 'visible') loadConfig(); }, 60e3);
 
 /* ---------- install as an app ---------- */
 let installEvt = null;
