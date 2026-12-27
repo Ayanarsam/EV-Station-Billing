@@ -154,8 +154,6 @@
     <p class="xrange">Block a lost phone, or one a former staff member has.</p>
     <div class="msg hidden" id="devMsg" role="alert"></div>
     <div class="xlist" id="devList"></div>
-    <div class="xtitle">Admin portal phones</div>
-    <div class="xlist" id="admList"></div>
     <button class="btn xclose" id="devClose" type="button">Close</button>
   </div>
 </div>
@@ -226,14 +224,10 @@ let rows = [], shown = 0, range = 'today';
 let monthRows = null, monthCapped = false, loadSeq = 0;
 const PAGE = 60;
 
-/* the same id the billing app uses, so the Sheet knows which phones may open the admin portal */
-let device = store.get('device', '');
-if (!device) { device = crypto.randomUUID(); store.set('device', device); }
-const phoneKind = /iPhone/.test(navigator.userAgent) ? 'iPhone' : /iPad/.test(navigator.userAgent) ? 'iPad' : /Android/.test(navigator.userAgent) ? 'Android' : 'Computer';
 async function api(body) {
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 45000);
   try {
-    const res = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ pin: sess.get('pin'), device, kind: phoneKind, ...body }), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: ctl.signal, redirect: 'follow' });
+    const res = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ pin: sess.get('pin'), ...body }), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: ctl.signal, redirect: 'follow' });
     return await res.json();
   } catch (e) { e.network = true; throw e; } finally { clearTimeout(t); }
 }
@@ -647,22 +641,8 @@ async function devCall(body) {
   try {
     const r = await api(body);
     if (!r.ok) return devFail(unknownAction(r.error) ? 'The Sheet script does not have the phones update yet.' : (r.error || 'The Sheet refused.'));
-    drawDevices(r.devices || []); drawAdmins(r.admins || []);
+    drawDevices(r.devices || []);
   } catch (e) { devFail('No internet. Try again when online.'); }
-}
-function drawAdmins(list) {
-  $('admList').replaceChildren(...list.map(a => {
-    const me = a.id === device;
-    const row = h('div', { class: 'xitem' }, h('div', { class: 'xi' }, h('b', { text: `${a.kind}${me ? ' · This phone' : ''}${a.ok ? '' : ' · Waiting'}` }), h('small', { text: `${a.at} · ID ${a.id.slice(0, 4)}` })));
-    const add = (text, cls, allowed, ask) => {
-      const b = h('button', { class: 'btn' + cls, type: 'button', text });
-      b.addEventListener('click', () => { if (!confirm(ask)) return; b.disabled = true; devCall({ action: 'setAdminPhone', id: a.id, allowed }).finally(() => { b.disabled = false; }); });
-      row.appendChild(b);
-    };
-    if (!a.ok) add('Allow', ' btn-dark', true, `Let this ${a.kind} (ID ${a.id.slice(0, 4)}) open the admin portal?`);
-    else if (!me) add('Remove', ' btn-red', false, `Stop this ${a.kind} from opening the admin portal?`);
-    return row;
-  }));
 }
 function drawDevices(list) {
   if (!list.length) return $('devList').replaceChildren(h('div', { class: 'empty', text: 'No phones seen yet. A phone appears once it opens the billing app.' }));
