@@ -224,10 +224,13 @@ let rows = [], shown = 0, range = 'today';
 let monthRows = null, monthCapped = false, loadSeq = 0;
 const PAGE = 60;
 
+/* the same id the billing app uses: a phone that has logged in before is not locked out by other people's wrong PINs */
+let device = store.get('device', '');
+if (!device) { device = crypto.randomUUID(); store.set('device', device); }
 async function api(body) {
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 45000);
   try {
-    const res = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ pin: sess.get('pin'), ...body }), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: ctl.signal, redirect: 'follow' });
+    const res = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ pin: sess.get('pin'), device, ...body }), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: ctl.signal, redirect: 'follow' });
     return await res.json();
   } catch (e) { e.network = true; throw e; } finally { clearTimeout(t); }
 }
@@ -317,7 +320,7 @@ async function load() {
     monthRows = month.ok ? (whole ? rows : fixRows(month.rows)) : null; monthCapped = !!month.capped;
     $('loginCard').classList.add('hidden'); $('portal').classList.remove('hidden'); $('hbtns').classList.remove('hidden');
     showHead();
-    $('rangeLbl').textContent = rangeText(b) + (r.capped ? ' · showing the latest 2,000' : '');
+    $('rangeLbl').textContent = rangeText(b) + (r.capped ? ' · showing the latest 20,000' : '');
     render();
     syncExpenses();
     return true;
@@ -565,7 +568,7 @@ $('btnExp').addEventListener('click', openExp); $('btnAddExp').addEventListener(
 const closeExp = () => $('expVeil').classList.add('hidden');
 $('xClose').addEventListener('click', closeExp);
 $('expVeil').addEventListener('click', (e) => { if (e.target === $('expVeil')) closeExp(); });
-$('xAmt').addEventListener('input', (e) => { let v = e.target.value.replace(',', '.').replace(/[^0-9.]/g, ''); const i = v.indexOf('.'); if (i !== -1) v = v.slice(0, i + 1) + v.slice(i + 1).replace(/\./g, '').slice(0, 2); if (v !== e.target.value) e.target.value = v; });
+$('xAmt').addEventListener('input', (e) => { let v = e.target.value.replace(/,/g, '').replace(/[^0-9.]/g, ''); const i = v.indexOf('.'); if (i !== -1) v = v.slice(0, i + 1) + v.slice(i + 1).replace(/\./g, '').slice(0, 2); if (v !== e.target.value) e.target.value = v; });
 const xmsg = (t, err) => { const m = $('xMsg'); m.textContent = t; m.classList.toggle('err', !!err); m.classList.remove('hidden'); };
 function addExp() {
   const name = $('xName').value.trim(), amount = parseFloat($('xAmt').value), date = $('xDate').value || iso(new Date());

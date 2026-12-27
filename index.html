@@ -365,7 +365,7 @@ $('btnSave').addEventListener('click', async () => {
   btn.textContent = 'Save bill';
   if (ago !== null && !confirm(`${car} was already billed ${ago < 1 ? 'just now' : ago + ' min ago'}. Save another bill?`)) { btn.disabled = false; return; }
   const staff = $('staff').value.trim(); store.set('staff', staff);
-  const entry = { id: crypto.randomUUID(), car, units: u, payment, phone: $('phone').value.trim(), staff, note: $('note').value.trim(), photo: photoData, takenAt: Date.now() };
+  const entry = { id: crypto.randomUUID(), car, units: u, rate: config.rate, payment, phone: $('phone').value.trim(), staff, note: $('note').value.trim(), photo: photoData, takenAt: Date.now() };
   btn.textContent = 'Saving…';
   try {
     await withBill(entry.id, async () => {   // held before it is stored, so the automatic retry cannot also send it
@@ -492,7 +492,7 @@ function itemEl(r, opts = {}) {
 async function loadToday() {
   const btn = $('btnRefresh'); btn.classList.add('spin');
   const list = $('todayList');
-  const pend = ((await obAll().catch(() => [])) || []).map(e => ({ id: e.id, error: e.error, car: e.car, units: e.units, amount: Math.round(e.units * (config.rate || 0)), payment: e.payment, takenAt: e.takenAt, time: new Date(e.takenAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) }));
+  const pend = ((await obAll().catch(() => [])) || []).map(e => ({ id: e.id, error: e.error, car: e.car, units: e.units, amount: Math.round(e.units * (e.rate || config.rate || 0)), payment: e.payment, takenAt: e.takenAt, time: new Date(e.takenAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) }));
   try {
     const r = await api('GET', { action: 'today' });
     if (!r.ok) throw new Error(r.error);
