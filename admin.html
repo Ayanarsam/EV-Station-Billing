@@ -31,6 +31,7 @@
       <button class="btn" id="btnRefresh" type="button" title="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5"/></svg><span class="lbl">Refresh</span></button>
       <div class="menu" id="menu">
       <button class="btn" id="btnPrice" type="button" title="Change price"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7a1 1 0 0 1 .7.3l7.6 7.6a1 1 0 0 1 0 1.4l-7.7 7.7a1 1 0 0 1-1.4 0l-7.6-7.6a1 1 0 0 1-.3-.7Z"/><circle cx="8.3" cy="8.3" r="1.6"/></svg><span class="lbl">Price</span></button>
+      <button class="btn" id="btnDev" type="button" title="Phones that bill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 17.5h2"/></svg><span class="lbl">Phones</span></button>
       <button class="btn hidden" id="btnBio" type="button" title="Face ID or fingerprint unlock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11v3.5c0 2-.6 3.6-1.8 5"/><path d="M8.5 15c.2-3.5.4-5 1.5-6.2A3.6 3.6 0 0 1 12 8a3.6 3.6 0 0 1 3.5 3.5c0 3.2-.5 5.6-2 7.8"/><path d="M5.5 13.5c0-4 .8-6.2 3-7.7A6.2 6.2 0 0 1 12 4.8c3.5 0 6.5 2.8 6.5 6.6 0 2.6-.4 4.7-1.4 6.6"/></svg><span class="lbl">Unlock</span></button>
       <button class="btn theme-btn" id="btnTheme" type="button" title="Switch theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg><span class="lbl">Dark</span></button>
       </div>
@@ -145,6 +146,15 @@
     <div class="xlist" id="xList"></div>
     <p class="xnote" id="xSync"></p>
     <button class="btn xclose" id="xClose" type="button">Close</button>
+  </div>
+</div>
+<div class="veil hidden" id="devVeil" role="dialog" aria-modal="true" aria-labelledby="vTitle">
+  <div class="xcard">
+    <h3 id="vTitle">Phones that bill</h3>
+    <p class="xrange">Block a lost phone, or one a former staff member has.</p>
+    <div class="msg hidden" id="devMsg" role="alert"></div>
+    <div class="xlist" id="devList"></div>
+    <button class="btn xclose" id="devClose" type="button">Close</button>
   </div>
 </div>
 <div class="veil hidden" id="editVeil" role="dialog" aria-modal="true" aria-labelledby="eTitle">
@@ -623,6 +633,31 @@ setInterval(idleLock, 15000);
 window.addEventListener('online', () => { if (loggedIn()) load(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && loggedIn() && navigator.onLine) load(); });
 setInterval(() => { if (loggedIn() && navigator.onLine && unsent()) syncExpenses(); }, 30000);
+
+/* ---------- phones that bill: see them, block or unblock ---------- */
+const devFail = (t) => { $('devMsg').textContent = t; $('devMsg').classList.toggle('hidden', !t); };
+async function devCall(body) {
+  devFail('');
+  try {
+    const r = await api(body);
+    if (!r.ok) return devFail(unknownAction(r.error) ? 'The Sheet script does not have the phones update yet.' : (r.error || 'The Sheet refused.'));
+    drawDevices(r.devices || []);
+  } catch (e) { devFail('No internet. Try again when online.'); }
+}
+function drawDevices(list) {
+  if (!list.length) return $('devList').replaceChildren(h('div', { class: 'empty', text: 'No phones seen yet. A phone appears once it opens the billing app.' }));
+  $('devList').replaceChildren(...list.map(d => {
+    const b = h('button', { class: 'btn' + (d.blocked ? '' : ' btn-red'), type: 'button', text: d.blocked ? 'Unblock' : 'Block' });
+    b.addEventListener('click', () => {
+      if (!d.blocked && !confirm(`Block this ${d.kind}${d.staff ? ' used by ' + d.staff : ''}? It can no longer save bills.`)) return;
+      b.disabled = true; devCall({ action: 'setDevice', id: d.id, blocked: !d.blocked }).finally(() => { b.disabled = false; });
+    });
+    return h('div', { class: 'xitem' }, h('div', { class: 'xi' }, h('b', { text: `${d.staff || 'No name yet'} · ${d.kind}${d.blocked ? ' · Blocked' : ''}` }), h('small', { text: `Last used ${d.lastSeen} · ID ${d.id.slice(0, 4)}` })), b);
+  }));
+}
+$('btnDev').addEventListener('click', () => { $('devList').replaceChildren(h('div', { class: 'empty', text: 'Loading…' })); $('devVeil').classList.remove('hidden'); devCall({ action: 'listDevices' }); });
+$('devClose').addEventListener('click', () => $('devVeil').classList.add('hidden'));
+$('devVeil').addEventListener('click', (e) => { if (e.target === $('devVeil')) $('devVeil').classList.add('hidden'); });
 
 /* ---------- change a bill's amount (owner only: needs the owner PIN typed again; the Sheet checks it too) ---------- */
 function editBtn(r) {

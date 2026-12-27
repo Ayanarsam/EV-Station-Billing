@@ -208,13 +208,17 @@ const newDay = () => { if (showDate() && !$('tab-today').classList.contains('hid
 setInterval(newDay, 30000);
 
 /* ---------- talking to the Google Sheet ---------- */
+/* each phone has its own id, so the owner can see which phones are billing and block a lost one */
+const newId = () => { const id = crypto.randomUUID(); store.set('device', id); return id; };
+let device = store.get('device', '') || newId();
+const phoneKind = /iPhone/.test(navigator.userAgent) ? 'iPhone' : /iPad/.test(navigator.userAgent) ? 'iPad' : /Android/.test(navigator.userAgent) ? 'Android' : 'Computer';
 async function api(method, params, body) {
   const url = scriptUrl(); if (!connected()) throw Object.assign(new Error('Not connected'), { setup: true });
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), method === 'POST' ? 45000 : 20000);
   try {
     let res;
-    if (method === 'GET') res = await fetch(url + '?' + new URLSearchParams({ ...params, key: appKey() }), { signal: ctl.signal, redirect: 'follow' });
-    else res = await fetch(url, { method: 'POST', body: JSON.stringify({ ...body, key: appKey() }), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: ctl.signal, redirect: 'follow' });
+    if (method === 'GET') res = await fetch(url + '?' + new URLSearchParams({ ...params, key: appKey(), device, kind: phoneKind }), { signal: ctl.signal, redirect: 'follow' });
+    else res = await fetch(url, { method: 'POST', body: JSON.stringify({ ...body, key: appKey(), device, kind: phoneKind }), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: ctl.signal, redirect: 'follow' });
     const data = await res.json();
     if (data && data.ok === false && data.error === 'Not allowed') { store.set('key', ''); checkSetup(); }
     return data;   // { ok, ... } - ok:false means the Sheet answered but refused
@@ -322,6 +326,25 @@ async function shrink(file) {
 }
 function showErr(t) { const m = $('formMsg'); m.textContent = t; m.classList.remove('hidden'); m.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
 
+/* the same car billed again within half an hour: from this phone (works offline) or, when online, from any phone */
+const REPEAT_MIN = 30;
+const carKey = (c) => String(c).toUpperCase().replace(/[^A-Z0-9]/g, '');
+const recentBills = () => store.get('recent', []).filter(x => Date.now() - x.t < REPEAT_MIN * 60000);
+async function repeatOf(car) {
+  const key = carKey(car), mine = recentBills().filter(x => carKey(x.car) === key).pop();
+  if (mine) return Math.round((Date.now() - mine.t) / 60000);
+  if (!navigator.onLine) return null;
+  const r = await Promise.race([api('GET', { action: 'today' }).catch(() => null), new Promise(res => setTimeout(res, 4000))]);
+  if (!r || !r.ok) return null;
+  const now = new Date(), mins = now.getHours() * 60 + now.getMinutes();
+  for (const x of fixRows(r.rows)) {
+    const m = /(\d{1,2}):(\d{2})\s*([AP])M/i.exec(x.time);
+    if (!m || carKey(x.car) !== key) continue;
+    const ago = mins - ((+m[1] % 12) * 60 + +m[2] + (/p/i.test(m[3]) ? 720 : 0));
+    if (ago >= -5 && ago < REPEAT_MIN) return Math.max(0, ago);
+  }
+  return null;
+}
 $('btnSave').addEventListener('click', async () => {
   const car = normCar($('car').value).trim(), u = units();
   if (!/^[A-Z0-9][A-Z0-9 -]{1,14}$/.test(car)) return showErr('Enter the car number.');
@@ -337,6 +360,10 @@ $('btnSave').addEventListener('click', async () => {
   else if (navigator.onLine) { btn.textContent = 'Checking price…'; await Promise.race([loadConfig(), new Promise(r => setTimeout(r, 4000))]); btn.textContent = 'Save bill'; }
   if (oldRate > 0 && config.rate !== oldRate) { btn.disabled = false; return showErr(`The price changed to ${price(config.rate)} per kWh. Check the new amount, then save again.`); }
   if (!(config.rate > 0)) { btn.disabled = false; return showErr('The price has not loaded yet. Connect to the internet, then save again.'); }
+  btn.textContent = 'Checking…';
+  const ago = await repeatOf(car);
+  btn.textContent = 'Save bill';
+  if (ago !== null && !confirm(`${car} was already billed ${ago < 1 ? 'just now' : ago + ' min ago'}. Save another bill?`)) { btn.disabled = false; return; }
   const staff = $('staff').value.trim(); store.set('staff', staff);
   const entry = { id: crypto.randomUUID(), car, units: u, payment, phone: $('phone').value.trim(), staff, note: $('note').value.trim(), photo: photoData, takenAt: Date.now() };
   btn.textContent = 'Saving…';
@@ -345,9 +372,10 @@ $('btnSave').addEventListener('click', async () => {
       await obPut(entry);   // kept on the phone first, removed once the Sheet has it
       try {
         const r = await api('POST', null, entry);
-        if (r.ok) { await obDel(entry.id); receipt(r.row, false); }
+        if (r.ok) { await obDel(entry.id); store.set('recent', recentBills().concat({ car, t: Date.now() })); receipt(r.row, false); }
         else { await obDel(entry.id); showErr(r.error || 'The Sheet refused this bill.'); }
       } catch (e) {
+        store.set('recent', recentBills().concat({ car, t: Date.now() }));
         receipt({ bill: 'Pending', date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }), time: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
           car, units: u, rate: config.rate, amount: Math.round(u * (config.rate || 0)), payment, phone: entry.phone, staff }, true);
       }
