@@ -1,6 +1,6 @@
 /* EV Station Billing: keeps the app on the phone so it opens fast, even with no internet.
    Bills themselves are never cached here; they go straight to the Google Sheet. */
-const CACHE = 'ev-billing-v26';
+const CACHE = 'ev-billing-v27';
 const SHELL = ['./', './index.html', './admin.html', './app.css', './dock.js', './manifest.webmanifest', './icon-192-v2.png', './icon-512-v2.png', './apple-touch-icon-v2.png', './logo-v2.png'];
 /* some hosts send admin.html on to /admin; a saved copy must not remember that it was redirected, or it will not open offline */
 const plain = async (r) => r.redirected ? new Response(await r.blob(), { status: r.status, headers: r.headers }) : r;

@@ -147,6 +147,18 @@
     <button class="btn xclose" id="xClose" type="button">Close</button>
   </div>
 </div>
+<div class="veil hidden" id="editVeil" role="dialog" aria-modal="true" aria-labelledby="eTitle">
+  <div class="pcard">
+    <h3 id="eTitle">Change bill amount</h3>
+    <div class="dsum" id="eSum"></div>
+    <label for="editAmt">New amount (Rs)</label>
+    <input class="field" id="editAmt" inputmode="numeric" maxlength="7" autocomplete="off">
+    <label for="editPin">Owner PIN</label>
+    <input class="field" id="editPin" type="password" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="Enter your owner PIN to confirm">
+    <div class="msg hidden" id="editMsg" role="alert"></div>
+    <div class="pbtns"><button class="btn" id="btnEditCancel" type="button">Cancel</button><button class="btn btn-dark" id="btnEditOk" type="button">Save amount</button></div>
+  </div>
+</div>
 <div class="veil hidden" id="delVeil" role="dialog" aria-modal="true" aria-labelledby="dTitle">
   <div class="pcard">
     <h3 id="dTitle">Delete this sale?</h3>
@@ -382,7 +394,7 @@ function card(r) {
     h('div', { class: 'l1' }, h('span', { class: 'plate', text: r.car }), h('span', { class: 'amt', text: money(r.amount) })),
     h('div', { class: 'meta', text: `${r.date}, ${r.time}` }),
     h('div', { class: 'meta', text: `${fmtU(r.units)} kWh × ${price(r.rate)}` }),
-    h('div', { class: 'l3' }, h('span', { class: 'pay' + (r.payment === 'Cash' ? ' cash' : ''), text: r.payment }), (r.staff || r.phone) ? h('span', { class: 'who', text: [r.staff, r.phone].filter(Boolean).join(' · ') }) : null, delBtn(r)),
+    h('div', { class: 'l3' }, h('span', { class: 'pay' + (r.payment === 'Cash' ? ' cash' : ''), text: r.payment }), (r.staff || r.phone) ? h('span', { class: 'who', text: [r.staff, r.phone].filter(Boolean).join(' · ') }) : null, editBtn(r), delBtn(r)),
   ];
   if (r.note) kids.push(h('div', { class: 'note', text: r.note }));
   return h('article', { class: 'sale' }, ph, h('div', { class: 'sb' }, ...kids));
@@ -598,6 +610,47 @@ const unsent = () => expSync !== 'off' && (expenses.some(e => !e.synced) || stor
 window.addEventListener('online', () => { if (loggedIn()) load(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && loggedIn() && navigator.onLine) load(); });
 setInterval(() => { if (loggedIn() && navigator.onLine && unsent()) syncExpenses(); }, 30000);
+
+/* ---------- change a bill's amount (owner only: needs the owner PIN typed again; the Sheet checks it too) ---------- */
+function editBtn(r) {
+  const b = h('button', { class: 'edit', type: 'button', title: 'Change the amount' });
+  b.setAttribute('aria-label', 'Change the amount of bill ' + r.bill);
+  b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4ZM13.5 6.5l4 4"/></svg>';
+  b.addEventListener('click', () => askEdit(r));
+  return b;
+}
+let editRow = null;
+function askEdit(r) {
+  editRow = r;
+  $('eSum').replaceChildren(h('b', { text: `${r.bill} · ${r.car}` }), document.createElement('br'), document.createTextNode(`Now ${money(r.amount)} · ${fmtU(r.units)} kWh × ${price(r.rate)}`), document.createElement('br'), document.createTextNode(`${r.date}, ${r.time}`));
+  $('editAmt').value = Math.round(r.amount); $('editPin').value = ''; $('editMsg').classList.add('hidden');
+  $('editVeil').classList.remove('hidden'); $('editAmt').focus(); $('editAmt').select();
+}
+const closeEdit = () => { $('editVeil').classList.add('hidden'); editRow = null; };
+$('btnEditCancel').addEventListener('click', closeEdit);
+$('editVeil').addEventListener('click', (e) => { if (e.target === $('editVeil')) closeEdit(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeEdit(); });
+$('editAmt').addEventListener('input', (e) => { const v = e.target.value.replace(/[^0-9]/g, ''); if (v !== e.target.value) e.target.value = v; });
+for (const id of ['editAmt', 'editPin']) $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btnEditOk').click(); });
+$('btnEditOk').addEventListener('click', async () => {
+  const r = editRow, amount = Number($('editAmt').value), pin = $('editPin').value.trim(), m = $('editMsg');
+  const fail = (t) => { m.textContent = t; m.classList.remove('hidden'); };
+  const btn = $('btnEditOk');
+  if (!r || btn.disabled) return;
+  if (!(amount > 0)) return fail('Enter the new amount.');
+  if (amount === Math.round(r.amount)) return fail('That is already the amount.');
+  if (pin.length < 4) return fail('Enter your owner PIN to confirm.');
+  btn.disabled = true; btn.textContent = 'Saving…';
+  try {
+    const res = await api({ action: 'editAmount', bill: r.bill, car: r.car, amount, pin });
+    if (!res.ok) return fail(unknownAction(res.error) ? 'The Sheet script does not have the amount update yet.' : (res.error || 'The Sheet refused the change.'));
+    for (const x of rows.concat(monthRows || [])) if (x.bill === r.bill && x.car === r.car) x.amount = amount;
+    closeEdit(); render();
+    const t = $('sub'); t.textContent = `${r.bill} is now ${money(amount)}`; setTimeout(showHead, 4000);
+    load();
+  } catch (e) { fail('No internet. Try again when online.'); }
+  finally { btn.disabled = false; btn.textContent = 'Save amount'; }
+});
 
 /* ---------- delete a sale (owner only: needs the owner PIN typed again; the Sheet checks it too) ---------- */
 function delBtn(r) {
