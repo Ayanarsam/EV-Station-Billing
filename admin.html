@@ -607,6 +607,19 @@ async function syncExpenses() {
 /* back online, or the portal reopened: send expenses saved offline and reload the figures */
 const loggedIn = () => !$('portal').classList.contains('hidden') && !!sess.get('pin');
 const unsent = () => expSync !== 'off' && (expenses.some(e => !e.synced) || store.get('exp_del', []).length > 0);
+/* lock by itself after 5 minutes without a touch, so an unattended phone does not stay open */
+const IDLE_MS = 5 * 60000;
+let lastTouch = Date.now();
+function idleLock() {
+  if (!loggedIn() || Date.now() - lastTouch < IDLE_MS) return;
+  closeEdit(); closeDel(); closePhoto();
+  document.querySelectorAll('.veil').forEach(v => v.classList.add('hidden'));
+  $('btnLock').click();
+}
+/* check first, then count the touch: the first tap after a long break must not keep the portal open */
+for (const ev of ['pointerdown', 'keydown', 'scroll']) document.addEventListener(ev, () => { idleLock(); lastTouch = Date.now(); }, { capture: true, passive: true });
+document.addEventListener('visibilitychange', idleLock);
+setInterval(idleLock, 15000);
 window.addEventListener('online', () => { if (loggedIn()) load(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && loggedIn() && navigator.onLine) load(); });
 setInterval(() => { if (loggedIn() && navigator.onLine && unsent()) syncExpenses(); }, 30000);
