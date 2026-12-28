@@ -138,6 +138,7 @@ div.lb { position: fixed; inset: 0; z-index: 70; display: grid; grid-template-ro
 .net::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--charge); }
 .net.off { color: var(--orange); } .net.off::before { background: #ff9f0a; }
 @media (max-width: 480px) { .net:not(.off) { font-size: 0; gap: 0; } header { gap: 8px; } .hd h1 { font-size: 16px; } .logo { width: 38px; height: 38px; } }
+@media (max-width: 360px) { .staff header { gap: 6px; padding-left: 0; padding-right: 0; } .staff .logo { width: 32px; height: 32px; } .staff header .icon-btn { width: 40px; height: 40px; } .staff .hd h1 { font-size: 14px; } .staff .hd p { font-size: 11px; } }
 main:not(.hidden) { animation: page .45s var(--spring); }
 @keyframes page { from { opacity: 0; translate: 0 8px; } }
 

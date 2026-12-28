@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<script>if(top!==self){document.documentElement.style.display='none';try{top.location=self.location}catch(e){}}</script>
 <script>try{var _t=JSON.parse(localStorage.getItem('ev_theme'));if(_t==='light'||_t==='dark')document.documentElement.dataset.theme=_t}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
@@ -148,6 +149,10 @@
     <div class="r-btns"><button class="btn btn-main" id="btnSetRate" type="button" style="margin-top:0">Save new price</button><button class="btn btn-soft" id="btnPriceCancel" type="button">Cancel</button></div>
   </div>
 </div>
+<div class="lb hidden" id="lb" role="dialog" aria-modal="true" aria-label="Meter photo">
+  <div class="lb-top"><b id="lbTitle"></b><button id="lbClose" type="button">Close</button></div>
+  <div class="lb-img"><img id="lbImg" alt="Meter photo"></div>
+</div>
 <div class="toast hidden" id="toast" role="status"></div>
 
 <script>
@@ -190,6 +195,8 @@ const fixRows = (a) => (a || []).map(x => (x && x.time != null) ? { ...x, time: 
 let photoData = '', payment = 'Cash', toastTimer;
 const UNITS_CHECK = 100;   // above this many kWh the staff are asked to confirm
 
+/* "1,000" is one thousand, "12,5" is twelve and a half */
+const parseNum = (s) => { const v = String(s).trim(); return Math.round(parseFloat(/^\d{1,3}(,\d{3})+(\.\d*)?$/.test(v) ? v.replace(/,/g, '') : v.replace(',', '.')) * 100) / 100; };
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.remove('hidden'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.add('hidden'), 2600); }
 function showConfig() {
   $('station').textContent = STATION;
@@ -245,8 +252,11 @@ async function withBill(id, fn) {
     return await navigator.locks.request('ev-bill-' + id, { ifAvailable: true }, async (lock) => { if (!lock) return false; await fn(); return true; });
   } finally { sending.delete(id); }
 }
+const isTemporary = (r) => r.retry === true || /busy|try again|service|too many|timed out/i.test(r.error || '');
+/* wait longer after each failed try: 1, 2, 4 ... up to 30 minutes */
+const later = (it) => { const tries = (it.tries || 0) + 1; return { ...it, tries, next: Date.now() + Math.min(30, 2 ** (tries - 1)) * 60000 }; };
 let flushing = false;
-async function flush() {
+async function flush(now) {
   if (flushing || !connected()) return; flushing = true;
   let sent = 0;
   try {
@@ -258,12 +268,15 @@ async function flush() {
         await withBill(id, async () => {
           const it = await ob('readonly', s => s.get(id));   // read again: it may have uploaded since the list was made
           if (!it) return;
-          const { error, ...bill } = it;
-          const r = await api('POST', null, bill);
+          if (now !== true && it.next > Date.now()) return;
+          const { error, tries, next, ...bill } = it;
+          let r;
+          try { r = await api('POST', null, bill); }
+          catch (e) { if (navigator.onLine) await obPut(later(it)); throw e; }
           if (r.ok) { await obDel(it.id); sent++; }
           else {
             // never delete a refused bill: keep it on the phone, with the reason, until it uploads or someone removes it
-            await obPut({ ...bill, error: r.error || 'Refused by the Sheet' });
+            await obPut(later({ ...it, error: r.error || 'Refused by the Sheet' }));
             if (!error) toast(`Bill for ${it.car} is not uploaded yet: ${r.error || 'the Sheet refused it'}`);
             if (!connected()) stop = true;   // the station key was rejected: wait for the new one
           }
@@ -284,17 +297,19 @@ function setNet() { const on = navigator.onLine; const n = $('net'); n.textConte
 /* back online, or the app reopened: upload waiting bills, get the latest price, refresh the list on screen */
 async function catchUp() {
   if (!connected() || !navigator.onLine) return;
-  await flush(); loadConfig();
+  await flush(true); loadConfig();
   if (!$('tab-today').classList.contains('hidden')) loadToday();
 }
 window.addEventListener('online', () => { setNet(); catchUp(); });
 window.addEventListener('offline', setNet);
 setInterval(flush, 30000);
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});   // ask the phone not to clear waiting bills
 
 /* ---------- form ---------- */
 $('car').addEventListener('input', (e) => { const v = normCar(e.target.value); if (v !== e.target.value) e.target.value = v; });
-$('units').addEventListener('input', (e) => { let v = e.target.value.replace(',', '.').replace(/[^0-9.]/g, ''); const i = v.indexOf('.'); if (i !== -1) v = v.slice(0, i + 1) + v.slice(i + 1).replace(/\./g, '').slice(0, 2); if (v !== e.target.value) e.target.value = v; updateAmount(); });
-function units() { const n = parseFloat($('units').value); return isFinite(n) ? n : 0; }
+const typedNum = (e) => { let v = e.target.value.replace(/[^0-9.,]/g, ''); const i = v.indexOf('.'); if (i !== -1) v = v.slice(0, i + 1) + v.slice(i + 1).replace(/[.,]/g, '').slice(0, 2); if (v !== e.target.value) e.target.value = v; };
+$('units').addEventListener('input', (e) => { typedNum(e); updateAmount(); });
+function units() { const n = parseNum($('units').value); return isFinite(n) ? n : 0; }
 function updateAmount() { $('amount').textContent = money(units() * (config.rate || 0)); }
 $('paySeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; payment = b.dataset.pay; [...$('paySeg').children].forEach(x => x.classList.toggle('on', x === b)); });
 $('btnMore').addEventListener('click', () => { $('moreBox').classList.remove('hidden'); $('btnMore').classList.add('hidden'); });
@@ -354,6 +369,8 @@ $('btnSave').addEventListener('click', async () => {
   $('formMsg').classList.add('hidden');
   const btn = $('btnSave'); btn.disabled = true;
   if (u > UNITS_CHECK && !confirm(`${fmtUnits(u)} kWh is unusually high. Is this correct?`)) { btn.disabled = false; $('units').focus(); return; }
+  // both checks start together, so a slow line holds the bill once, not twice
+  const repeat = repeatOf(car);
   // check the price again just before saving (waits 4 seconds at most, so a slow or dead line does not hold the bill)
   const oldRate = config.rate;
   if (!(oldRate > 0)) await loadConfig();
@@ -361,7 +378,7 @@ $('btnSave').addEventListener('click', async () => {
   if (oldRate > 0 && config.rate !== oldRate) { btn.disabled = false; return showErr(`The price changed to ${price(config.rate)} per kWh. Check the new amount, then save again.`); }
   if (!(config.rate > 0)) { btn.disabled = false; return showErr('The price has not loaded yet. Connect to the internet, then save again.'); }
   btn.textContent = 'Checking…';
-  const ago = await repeatOf(car);
+  const ago = await repeat;
   btn.textContent = 'Save bill';
   if (ago !== null && !confirm(`${car} was already billed ${ago < 1 ? 'just now' : ago + ' min ago'}. Save another bill?`)) { btn.disabled = false; return; }
   const staff = $('staff').value.trim(); store.set('staff', staff);
@@ -373,8 +390,10 @@ $('btnSave').addEventListener('click', async () => {
       try {
         const r = await api('POST', null, entry);
         if (r.ok) { await obDel(entry.id); store.set('recent', recentBills().concat({ car, t: Date.now() })); receipt(r.row, false); }
+        else if (isTemporary(r)) keptOnPhone();   // the same entry goes again by itself, so it cannot be billed twice
         else { await obDel(entry.id); showErr(r.error || 'The Sheet refused this bill.'); }
-      } catch (e) {
+      } catch (e) { keptOnPhone(); }
+      function keptOnPhone() {
         store.set('recent', recentBills().concat({ car, t: Date.now() }));
         receipt({ bill: 'Pending', date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }), time: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
           car, units: u, rate: config.rate, amount: Math.round(u * (config.rate || 0)), payment, phone: entry.phone, staff }, true);
@@ -389,7 +408,7 @@ function receipt(r, pending) {
   lastRow = r;
   $('rTick').classList.toggle('wait', pending);
   $('rTitle').textContent = pending ? 'Saved on this phone' : 'Bill saved';
-  $('rSub').textContent = pending ? 'No internet. It will upload to the Sheet automatically.' : `${r.bill} · ${r.date}, ${r.time}`;
+  $('rSub').textContent = pending ? 'Not uploaded yet. It will go to the Sheet automatically.' : `${r.bill} · ${r.date}, ${r.time}`;
   $('rAmt').textContent = money(r.amount);
   const lines = [['Car number', r.car], ['Units', fmtUnits(r.units) + ' kWh'], ['Rate', price(r.rate) + ' / kWh'], ['Payment', r.payment]];
   if (r.staff) lines.push(['Staff', r.staff]);
@@ -436,6 +455,7 @@ function downloadBlob(blob, name) {
 }
 function openWhatsApp(r) {
   let ph = String(r.phone || '').replace(/[^0-9]/g, '');
+  ph = ph.replace(/^00/, '');
   if (/^03\d{9}$/.test(ph)) ph = '92' + ph.slice(1);
   window.open((ph.length >= 11 ? `https://wa.me/${ph}` : 'https://wa.me/') + '?text=' + encodeURIComponent(receiptText(r)), '_blank', 'noopener');
 }
@@ -470,12 +490,26 @@ $('btnNext').addEventListener('click', () => {
   updateAmount(); window.scrollTo({ top: 0, behavior: 'smooth' }); $('car').focus();
 });
 
+/* ---------- meter photos are private, so they come through the Sheet ---------- */
+async function showPhoto(r) {
+  toast('Opening photo…');
+  try {
+    const res = await api('POST', null, { action: 'photo', id: r.photoId });
+    if (!res.ok || !res.data) return window.open(r.photo, '_blank', 'noopener');   // a Sheet script from before this change
+    $('lbTitle').textContent = `${r.bill} · ${r.car}`; $('lbImg').src = res.data; $('lb').classList.remove('hidden'); $('toast').classList.add('hidden');
+  } catch (e) { toast('No internet. Try again when online.'); }
+}
+const closePhoto = () => { $('lb').classList.add('hidden'); $('lbImg').removeAttribute('src'); };
+$('lbClose').addEventListener('click', closePhoto);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePhoto(); });
+
 /* ---------- lists ---------- */
 function itemEl(r, opts = {}) {
   const pay = h('span', { class: 'chip' + (r.payment === 'Cash' ? ' cash' : ''), text: r.payment });
   const right = h('div', { class: 'right' }, opts.pending ? h('span', { class: 'chip wait', text: 'Waiting' }) : pay);
   const meta = h('div', { class: 'meta', text: `${opts.withDate ? r.date + ' · ' : ''}${r.time} · ${fmtUnits(r.units)} kWh${r.bill && !opts.pending ? ' · ' + r.bill : ''}` });
   const link = r.photo ? h('a', { href: r.photo, target: '_blank', rel: 'noopener', text: 'Meter photo' }) : null;
+  if (link && r.photoId && config.privatePhotos) link.addEventListener('click', (e) => { e.preventDefault(); showPhoto(r); });
   let problem = null;
   if (opts.pending && r.error) {
     const del = h('button', { class: 'btn drop', type: 'button', text: 'Remove' }); let armed = 0;
@@ -510,7 +544,7 @@ async function loadToday() {
     list.replaceChildren(...pend.map(x => itemEl(x, { pending: true })), h('div', { class: 'empty', text: e.setup ? 'Connect the Google Sheet first.' : 'Could not load from the Sheet. Check the internet and tap refresh.' }));
   } finally { btn.classList.remove('spin'); updatePending(); }
 }
-$('btnRefresh').addEventListener('click', () => { flush().then(loadToday); });
+$('btnRefresh').addEventListener('click', () => { flush(true).then(loadToday); });
 async function doSearch() {
   const q = normCar($('q').value).trim(); const list = $('searchList');
   if (q.replace(/[^A-Z0-9]/g, '').length < 2) { list.replaceChildren(h('div', { class: 'empty', text: 'Type at least 2 letters or numbers of the car number.' })); return; }
@@ -520,8 +554,8 @@ async function doSearch() {
     if (!r.ok) throw new Error(r.error);
     const rows = fixRows(r.rows);
     if (!rows.length) { list.replaceChildren(h('div', { class: 'empty', text: 'No bills found for ' + q + '.' })); return; }
-    const tot = rows.reduce((s, x) => s + x.amount, 0);
-    list.replaceChildren(h('div', { class: 'meta', text: `${rows.length} bill${rows.length > 1 ? 's' : ''} · ${money(tot)} in total` }), ...rows.map(x => itemEl(x, { withDate: true })));
+    const tot = r.total != null ? r.total : rows.reduce((s, x) => s + x.amount, 0), count = r.count || rows.length;
+    list.replaceChildren(h('div', { class: 'meta', text: `${count} bill${count > 1 ? 's' : ''} · ${money(tot)} in total${count > rows.length ? ` · showing the latest ${rows.length}` : ''}` }), ...rows.map(x => itemEl(x, { withDate: true })));
   } catch (e) { list.replaceChildren(h('div', { class: 'empty', text: 'Could not search right now. Check the internet.' })); }
 }
 $('btnSearch').addEventListener('click', doSearch);
@@ -549,9 +583,9 @@ function openPrice() {
 $('btnPrice').addEventListener('click', openPrice);
 $('rateLine').addEventListener('click', openPrice);
 $('btnPriceCancel').addEventListener('click', () => $('priceVeil').classList.add('hidden'));
-$('newRate').addEventListener('input', (e) => { let v = e.target.value.replace(',', '.').replace(/[^0-9.]/g, ''); const i = v.indexOf('.'); if (i !== -1) v = v.slice(0, i + 1) + v.slice(i + 1).replace(/\./g, '').slice(0, 2); if (v !== e.target.value) e.target.value = v; });
+$('newRate').addEventListener('input', typedNum);
 $('btnSetRate').addEventListener('click', async () => {
-  const rate = parseFloat($('newRate').value), pin = $('ownerPin').value.trim(), m = $('priceMsg');
+  const rate = parseNum($('newRate').value), pin = $('ownerPin').value.trim(), m = $('priceMsg');
   const fail = (t) => { m.textContent = t; m.classList.remove('hidden'); };
   if (!(rate > 0 && rate <= 1000)) return fail('Enter a price between 1 and 1000.');
   if (pin.length < 3) return fail('Enter the price PIN.');

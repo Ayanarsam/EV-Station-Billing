@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<script>if(top!==self){document.documentElement.style.display='none';try{top.location=self.location}catch(e){}}</script>
 <script>try{var _t=JSON.parse(localStorage.getItem('ev_theme'));if(_t==='light'||_t==='dark')document.documentElement.dataset.theme=_t}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
@@ -188,7 +189,7 @@
 <script>
 'use strict';
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx0GhGBmQa-mJVaNK4xpN_OYiP8UCpaQf-FEpG84TiOdHbYDQsTy-418WWxJ5KzUxMW/exec';
-// The owner PIN is not stored in this page; it is only kept until this browser tab is closed.
+// The owner PIN is not stored in this page; it is forgotten as soon as you leave the portal.
 
 const $ = (id) => document.getElementById(id);
 const store = { get(k, d) { try { const v = localStorage.getItem('ev_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('ev_' + k, JSON.stringify(v)); } catch (e) {} } };
@@ -213,6 +214,8 @@ const money = (n) => `${config.currency || 'Rs'} ${Math.round(Number(n) || 0).to
 const price = (n) => `${config.currency || 'Rs'} ${(Number(n) || 0).toLocaleString('en-PK', { maximumFractionDigits: 2 })}`;
 const fmtU = (n) => (Number(n) || 0).toLocaleString('en-PK', { maximumFractionDigits: 2 });
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/* "1,000" is one thousand, "12,5" is twelve and a half */
+const parseNum = (s) => { const v = String(s).trim(); return Math.round(parseFloat(/^\d{1,3}(,\d{3})+(\.\d*)?$/.test(v) ? v.replace(/,/g, '') : v.replace(',', '.')) * 100) / 100; };
 const normCar = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9 -]/g, '').slice(0, 15);
 const thumb = (id, w) => `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w${w}`;
 
@@ -258,7 +261,20 @@ async function login() {
 }
 $('btnLogin').addEventListener('click', login);
 $('pinIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') login(); });
-$('btnLock').addEventListener('click', () => { sess.set('pin', ''); rows = []; $('grid').replaceChildren(); showLogin(); });
+/* forget the PIN and everything on screen; loads still on their way are thrown away */
+function lock() {
+  loadSeq++; sess.set('pin', ''); rows = []; monthRows = null;
+  if (expSync === 'on') { expenses = expenses.filter(e => !e.synced); saveExp(); }   // salaries do not stay on the phone; unsent ones are kept
+  $('btnRefresh').classList.remove('spin'); $('portal').classList.remove('loading');
+  document.querySelectorAll('.veil, div.lb').forEach(v => v.classList.add('hidden'));
+  for (const id of ['grid', 'dList', 'xList', 'devList', 'chart']) $(id).replaceChildren();
+  for (const id of ['sTotal', 'sCars', 'sUnits', 'sCash', 'sOnline', 'sExp', 'sSal', 'sNet', 'sNetSub']) $(id).textContent = '';
+  $('lbImg').removeAttribute('src');
+  showLogin();
+}
+$('btnLock').addEventListener('click', lock);
+/* leaving the page (Billing, back, reload) locks too */
+window.addEventListener('pagehide', () => { if (sess.get('pin')) lock(); });
 
 /* ---------- date range ---------- */
 function bounds() {
@@ -304,12 +320,20 @@ async function load() {
   const b = bounds(), mb = monthBounds(), seq = ++loadSeq;
   // the selection already holds the whole month when it starts on the 1st and runs to the end or to today
   const whole = !b[0] || (b[0] === mb[0] && (b[1] === mb[1] || b[1] >= iso(new Date())));
+  // dates inside one month: read the month once and pick the selected days from it
+  const inMonth = !whole && b[0] >= mb[0] && b[1] <= mb[1];
   try {
-    const [r, mr] = await Promise.all([
-      api({ action: 'admin', from: b[0], to: b[1] }),
-      whole ? null : api({ action: 'admin', from: mb[0], to: mb[1] }).catch(() => ({ ok: false })),
-    ]);
-    if (seq !== loadSeq) return false;
+    let r, mr = null;
+    if (inMonth) {
+      mr = await api({ action: 'admin', from: mb[0], to: mb[1] });
+      r = !mr.ok ? mr : !mr.capped ? { ...mr, rows: mr.rows.filter(x => x.iso >= b[0] && x.iso <= b[1]) } : await api({ action: 'admin', from: b[0], to: b[1] });
+    } else {
+      [r, mr] = await Promise.all([
+        api({ action: 'admin', from: b[0], to: b[1] }),
+        whole ? null : api({ action: 'admin', from: mb[0], to: mb[1] }).catch(() => ({ ok: false })),
+      ]);
+    }
+    if (seq !== loadSeq || !sess.get('pin')) return false;
     if (!r.ok) {
       if (/PIN/.test(r.error || '')) { sess.set('pin', ''); showLogin(r.error); return false; }
       throw new Error(r.error || 'The Sheet refused.');
@@ -394,7 +418,12 @@ function card(r) {
   const ph = h('button', { class: 'ph', type: 'button', title: 'View meter photo' });
   if (r.photoId) {
     const img = h('img', { alt: `Meter photo for ${r.car}`, loading: 'lazy', decoding: 'async', src: thumb(r.photoId, 600) });
-    img.addEventListener('error', () => { img.remove(); ph.appendChild(h('span', { class: 'noimg', text: 'Photo: open in Drive' })); });
+    // private photos do not load from Drive directly: ask the Sheet for them
+    img.addEventListener('error', () => {
+      const gone = () => { img.remove(); ph.appendChild(h('span', { class: 'noimg', text: 'Photo: open in Drive' })); };
+      if (img.src.startsWith('data:')) return gone();
+      fetchPhoto(r.photoId).then(d => { if (d) img.src = d; else gone(); });
+    });
     ph.appendChild(img);
   } else ph.appendChild(h('span', { class: 'noimg', text: 'No photo' }));
   ph.appendChild(h('span', { class: 'bill', text: r.bill }));
@@ -413,15 +442,32 @@ function card(r) {
   return h('article', { class: 'sale' }, ph, h('div', { class: 'sb' }, ...kids));
 }
 
+/* two at a time, so a long list does not flood the Sheet */
+const photoCache = new Map(), photoQueue = []; let photoBusy = 0;
+function fetchPhoto(id) {
+  if (!photoCache.has(id)) photoCache.set(id, new Promise((res) => { photoQueue.push({ id, res }); pumpPhotos(); }));
+  return photoCache.get(id);
+}
+function pumpPhotos() {
+  while (photoBusy < 2 && photoQueue.length) {
+    const { id, res } = photoQueue.shift(); photoBusy++;
+    (sess.get('pin') ? api({ action: 'photo', id }) : Promise.resolve({}))
+      .then(r => (r.ok && r.data) || '', () => '')
+      .then(d => { if (!d) photoCache.delete(id); res(d); photoBusy--; pumpPhotos(); });
+  }
+}
+
 /* ---------- photo viewer ---------- */
 function openPhoto(r) {
   $('lbTitle').textContent = `${r.bill} · ${r.car} · ${fmtU(r.units)} kWh · ${money(r.amount)}`;
   $('lbOpen').href = r.photo || (r.photoId ? `https://drive.google.com/file/d/${encodeURIComponent(r.photoId)}/view` : '#');
-  $('lbImg').src = r.photoId ? thumb(r.photoId, 1600) : '';
+  const big = $('lbImg'), id = r.photoId;
+  big.onerror = () => { big.onerror = null; fetchPhoto(id).then(d => { if (d && !$('lb').classList.contains('hidden')) big.src = d; }); };
+  big.src = id ? thumb(id, 1600) : '';
   $('lbImg').classList.toggle('hidden', !r.photoId);
   $('lb').classList.remove('hidden'); $('lbClose').focus();
 }
-const closePhoto = () => { $('lb').classList.add('hidden'); $('lbImg').removeAttribute('src'); };
+const closePhoto = () => { $('lb').classList.add('hidden'); $('lbImg').onerror = null; $('lbImg').removeAttribute('src'); };
 $('lbClose').addEventListener('click', closePhoto);
 $('lb').addEventListener('click', (e) => { if (e.target === $('lb') || e.target.classList.contains('lb-img')) closePhoto(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('lb').classList.contains('hidden')) closePhoto(); });
@@ -433,9 +479,9 @@ $('btnPrice').addEventListener('click', () => {
   $('priceVeil').classList.remove('hidden'); $('newRate').focus(); $('newRate').select();
 });
 $('btnPriceCancel').addEventListener('click', () => $('priceVeil').classList.add('hidden'));
-$('newRate').addEventListener('input', (e) => { let v = e.target.value.replace(',', '.').replace(/[^0-9.]/g, ''); const i = v.indexOf('.'); if (i !== -1) v = v.slice(0, i + 1) + v.slice(i + 1).replace(/\./g, '').slice(0, 2); if (v !== e.target.value) e.target.value = v; });
+$('newRate').addEventListener('input', (e) => { let v = e.target.value.replace(/[^0-9.,]/g, ''); const i = v.indexOf('.'); if (i !== -1) v = v.slice(0, i + 1) + v.slice(i + 1).replace(/[.,]/g, '').slice(0, 2); if (v !== e.target.value) e.target.value = v; });
 $('btnSetRate').addEventListener('click', async () => {
-  const rate = parseFloat($('newRate').value), pp = $('pricePin').value.trim(), m = $('priceMsg');
+  const rate = parseNum($('newRate').value), pp = $('pricePin').value.trim(), m = $('priceMsg');
   const fail = (t) => { m.textContent = t; m.classList.remove('hidden'); };
   if (!(rate > 0 && rate <= 1000)) return fail('Enter a price between 1 and 1000.');
   if (pp.length < 3) return fail('Enter the price PIN.');
@@ -512,7 +558,7 @@ function renderExpenses() {
   const m = t.month;
   $('sExp').textContent = money(t.exp); $('sSal').textContent = money(t.sal); $('sNet').textContent = moneyOr(m.net); $('sNetBox').classList.toggle('neg', m.net < 0);
   $('sNetLbl').textContent = `Remaining · ${monthText(m.b)}`;
-  $('sNetSub').textContent = m.sales === null ? 'Could not load this month’s sales. Tap Refresh.' : `Sales ${money(m.sales)} − expenses & salaries ${money(m.exp + m.sal)}` + (monthCapped ? ' · latest 2,000 sales only' : '');
+  $('sNetSub').textContent = m.sales === null ? 'Could not load this month’s sales. Tap Refresh.' : `Sales ${money(m.sales)} − expenses & salaries ${money(m.exp + m.sal)}` + (monthCapped ? ' · latest 20,000 sales only' : '');
   fillExpList($('dList'), t.items); $('dSync').textContent = syncText();
   if (!$('expVeil').classList.contains('hidden')) {
     $('xRange').textContent = monthText(m.b);
@@ -604,16 +650,18 @@ let syncing = false;
 async function syncExpenses() {
   if (syncing) return; syncing = true;
   try {
+    const before = new Set(expenses.map(e => e.id));   // anything added while we wait must stay
     const r = await api({ action: 'listExpenses' });
+    if (!sess.get('pin')) return;
     if (!r.ok) { if (unknownAction(r.error)) { expSync = 'off'; renderExpenses(); } return; }
     expSync = 'on';
     const pend = new Set(store.get('exp_del', []));
     for (const id of [...pend]) { try { const d = await api({ action: 'deleteExpense', id }); if (d.ok) pend.delete(id); } catch (x) {} }
     store.set('exp_del', [...pend]);
     const server = (r.expenses || []).filter(x => x && !pend.has(String(x.id))).map(x => ({ id: String(x.id), date: String(x.date).slice(0, 10), type: x.type === 'salary' ? 'salary' : 'expense', name: String(x.name || ''), amount: Number(x.amount) || 0, note: String(x.note || ''), synced: true }));
-    const have = new Set(server.map(x => x.id)), local = expenses.filter(x => !have.has(x.id) && !x.synced);
+    const have = new Set(server.map(x => x.id)), local = expenses.filter(x => !have.has(x.id) && !pend.has(x.id) && (!x.synced || !before.has(x.id)));
     expenses = server.concat(local); saveExp(); renderExpenses();
-    for (const e of local) await pushExp(e);
+    for (const e of local) if (!e.synced) await pushExp(e);
   } catch (x) { /* offline: keep what is on this phone */ }
   finally { syncing = false; }
 }
@@ -800,6 +848,10 @@ const PDF = (() => {
 const REPORT_TITLES = { all: 'Full report: sales, expenses and staff salaries', expense: 'Expenses report', salary: 'Staff salary report' };
 function buildReport(kind) {
   const t = expTotals(), [f, to] = t.b, M = 40, TW = PDF.W - 2 * M;
+  // the sales in the report are the ones on screen: same car and payment filters
+  const list = filtered(), carF = normCar($('q').value).trim(), payF = $('payF').value;
+  const filterNote = [carF && 'car ' + carF, payF && payF + ' only'].filter(Boolean).join(', ');
+  t.sales = list.reduce((s, x) => s + (Number(x.amount) || 0), 0);
   const d = PDF.create(), BLUE = [10, 94, 235], INK = [20, 22, 28], GREY = [96, 102, 120], PANEL = [240, 243, 250], HEAD = [225, 231, 244], ZEBRA = [247, 248, 252];
   let y = 0;
   const page = () => { d.newPage(); y = 56; };
@@ -807,6 +859,7 @@ function buildReport(kind) {
   d.newPage();
   d.rect(0, 0, PDF.W, 96, BLUE);
   d.text('SONA CHANDI EV', M, 44, { size: 22, bold: true, color: [255, 255, 255] });
+  if (filterNote && kind === 'all') d.text('Sales filtered: ' + filterNote, M, 82, { size: 9, color: [255, 255, 255] });
   d.text(REPORT_TITLES[kind], M, 66, { size: 11, color: [225, 236, 255] });
   d.text(f ? rangeText(t.b) : 'All dates', PDF.W - M, 44, { size: 11, bold: true, color: [255, 255, 255], align: 'right' });
   d.text('Generated ' + new Date().toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }), PDF.W - M, 66, { size: 9, color: [225, 236, 255], align: 'right' });
@@ -859,11 +912,11 @@ function buildReport(kind) {
     y += 24;
   }
 
-  const sumUnits = rows.reduce((s, x) => s + (Number(x.units) || 0), 0);
+  const sumUnits = list.reduce((s, x) => s + (Number(x.units) || 0), 0);
   if (kind === 'all') {
-    table(`Sales (${rows.length})`,
+    table(`Sales (${list.length})`,
       [{ h: 'Date', w: 70 }, { h: 'Time', w: 54 }, { h: 'Bill', w: 56 }, { h: 'Car', w: 78 }, { h: 'kWh', w: 44, r: 1 }, { h: 'Amount', w: 70, r: 1 }, { h: 'Payment', w: 56 }, { h: 'Staff', w: 87 }],
-      rows.map(r => [r.date, r.time, r.bill, r.car, fmtU(r.units), money(r.amount), r.payment, r.staff || '-']),
+      list.map(r => [r.date, r.time, r.bill, r.car, fmtU(r.units), money(r.amount), r.payment, r.staff || '-']),
       ['Total', '', '', '', fmtU(sumUnits), money(t.sales)]);
   }
   if (kind === 'all' || kind === 'expense') {
