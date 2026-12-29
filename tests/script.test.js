@@ -1,0 +1,28 @@
+/* backend rules: prices, PINs, blocked phones, photos, formulas in cells */
+const {load,CODE}=require('./mock');
+let pass=0,fail=0;const ok=(n,c,v)=>{c?pass++:fail++;console.log(c?'PASS':'FAIL',n,c?'':JSON.stringify(v))};
+let s,r,q;const D=864e5,H=3600e3;
+s=load();s.bill({note:' =IMPORTDATA("x")',staff:' \t=1+1'});r=s.tabs.Bills.rows.at(-1);ok('no formula in note/staff',!/^=/.test(r[12])&&!/^=/.test(r[9]),r);
+s.post({key:s.key,action:'setRate',rate:101,pin:'1234',staff:' +2',device:'device-aaaa-1111'});ok('price history',s.tabs['Price History'].rows.at(-1)[2]==='2',s.tabs['Price History'].rows.at(-1));
+ok('formula has no SUMIFS',!/SUMIFS/.test(require('fs').readFileSync(CODE,'utf8')));
+s=load();let held=false;s.x.LockService={getScriptLock:()=>({tryLock:()=>held?false:(held=true),releaseLock:()=>held=false})};
+for(let i=0;i<20;i++)s.post({action:'admin',pin:'0000'});ok('counter stops at 5 then locked',s.cache.pinTries==='5'||s.cache.pinTries===5,s.cache);ok('lock is released',held===false);ok('right pin refused while locked',/Too many/.test(s.post({action:'admin',pin:'1234'}).error));
+s=load();s.props.rateHistory=JSON.stringify([[0,100],[Date.now()-9*D,10],[Date.now()-9*D+60e3,100]]);ok('typo price refused',s.bill({rate:10,takenAt:Date.now()-9*D+30e3}).row.amount===500);
+s=load();s.props.rateHistory=JSON.stringify([[0,50],[Date.now()-80*D,100]]);ok('80-day-old price refused even backdated',s.bill({rate:50,takenAt:Date.now()-85*D}).row.amount===500);
+s=load();s.props.rateHistory=JSON.stringify([[0,90],[Date.now()-2*D,100]]);ok('offline bill keeps recent old price',s.bill({rate:90,takenAt:Date.now()-2*D-H}).row.amount===450);ok('old price within 72h',s.bill({rate:90,takenAt:Date.now()}).row.amount===450);
+s=load();ok('offline 10 days keeps its date',/10 day/.test(s.bill({takenAt:Date.now()-10*D}).row.note));ok('30 days is flagged',/too old/.test(s.bill({takenAt:Date.now()-30*D}).row.note));
+s=load();ok('GET without device refused',!s.get({key:s.key,action:'today'}).ok);ok('setRate without device refused',!s.post({key:s.key,action:'setRate',rate:5,pin:'1234'}).ok);ok('admin setRate (owner pin) works',s.post({action:'setRate',rate:105,pin:'1234',ownerPin:'1234',device:'owner-000001'}).ok);
+s=load();s.bill({});s.post({action:'setDevice',pin:'1234',device:'owner-000001',id:'device-aaaa-1111',blocked:true});ok('blocked phone cannot bill',!s.bill({}).ok);ok('blocked phone cannot get photo',!s.post({key:s.key,action:'photo',id:'abcdefghijk1',device:'device-aaaa-1111'}).ok);
+s=load();s.bill({phone:'03001234567'});let d={key:s.key,device:'device-aaaa-1111'};ok('no phone to staff',!('phone' in s.get({...d,action:'search',car:'AB'}).rows[0])&&!('phone' in s.get({...d,action:'today'}).rows[0]));ok('owner still sees phone',/0300/.test(s.post({action:'admin',pin:'1234'}).rows[0].phone));
+s=load();for(let i=0;i<350;i++)s.bill({car:'CAR'+i});r=s.get({...d,action:'search',car:'CAR'});ok('today 350',s.get({...d,action:'today'}).rows.length===350);ok('search count/total',r.rows.length===50&&r.count===350&&r.total===175000,[r.count,r.total]);
+s=load();s.bill({id:'retry-000001'});for(let i=0;i<400;i++)s.bill({});ok('late retry is duplicate',s.bill({id:'retry-000001'}).duplicate===true);
+s=load();ok('tiny price refused',!s.post({...d,action:'setRate',rate:0.001,pin:'1234'}).ok);ok('zero amount refused',!s.bill({units:0.001}).ok);
+ok('toString not success',!s.post({action:'toString',pin:'1234'}).ok);ok('non-jpeg refused',!s.bill({photo:'data:image/jpeg;base64,AAAA'}).ok);
+s=load();const g=s.tabs.Bills.getRange;s.tabs.Bills.getRange=function(...a){const o=g.apply(this,a);if(a[1]===11&&a.length===2)o.setFormula=()=>{throw 1};return o};ok('saved row reports success',s.bill({}).ok);
+s=load();s.x.DriveApp.getFolderById=()=>{throw new Error('Service error')};s.x.DriveApp.getFoldersByName=()=>{throw new Error('Service error')};r=s.bill({});ok('temporary error marked retry',r.retry===true,r);
+s=load();d={key:s.key,device:'device-aaaa-1111'};ok('photo with key',s.post({...d,action:'photo',id:'abcdefghijk1'}).ok);ok('photo with owner pin',s.post({action:'photo',pin:'1234',id:'abcdefghijk1'}).ok);ok('wrong pin refused',!s.post({action:'photo',pin:'0',id:'abcdefghijk1'}).ok);ok('nothing refused',!s.post({action:'photo',id:'abcdefghijk1'}).ok);ok('file outside folder refused',!s.post({...d,action:'photo',id:'otherfile001'}).ok);
+r=s.x.makePhotosPrivate();ok('makePhotosPrivate',s.files.every(f=>f.a==='P')&&/3 photos/.test(r),r);
+s=load();s.bill({});r=s.tabs.Bills.rows.at(-1);ok('new photo not shared, no preview',r[11]==='');
+ok('edit amount still works',s.post({action:'editAmount',pin:'1234',bill:'EV-00001',car:'ABC123',amount:450}).ok);ok('delete sale still works',s.post({action:'deleteSale',pin:'1234',bill:'EV-00001',car:'ABC123'}).ok);
+ok('expense save/list',s.post({action:'saveExpense',pin:'1234',expense:{id:'exp-000001',date:'2026-12-28',type:'salary',name:'Ali',amount:5}}).ok&&s.post({action:'listExpenses',pin:'1234'}).expenses.length===1);
+console.log(pass,'passed',fail,'failed');process.exit(fail?1:0);
