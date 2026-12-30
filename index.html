@@ -49,7 +49,7 @@
   </section>
 
   <!-- New bill -->
-  <main id="tab-new" class="hidden">
+  <main id="tab-new">
     <section class="card">
       <div class="pane">
       <label class="lb" for="car" style="margin-top:0">Car number</label>
@@ -95,9 +95,9 @@
   </main>
 
   <!-- Today -->
-  <main id="tab-today">
+  <main id="tab-today" class="hidden">
     <section class="card">
-      <div class="rowhead"><h2>Today’s sales</h2><button class="icon-btn" id="btnRefresh" type="button" aria-label="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5"/></svg></button></div>
+      <div class="rowhead"><h2>Today</h2><button class="icon-btn" id="btnRefresh" type="button" aria-label="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5"/></svg></button></div>
       <div class="stats">
         <div class="stat wide"><div><small>Total collected</small><b id="sTotal">Rs 0</b></div></div>
         <div class="stat"><small>Cars</small><b id="sCars">0</b></div>
@@ -108,14 +108,13 @@
       <div class="msg warn hidden" id="pendingMsg"></div>
       <a class="admin-link" href="admin.html">Owner: open admin portal (all sales with meter photos) →</a>
     </section>
-    <button class="btn btn-main home-new" id="btnHomeNew" type="button">+ New Bill</button>
-    <section class="card"><h2>Today’s bills</h2><div class="list" id="todayList" aria-live="polite"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div></section>
+    <section class="card"><h2>Bills</h2><div class="list" id="todayList" aria-live="polite"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div></section>
   </main>
 
   <!-- Search -->
   <main id="tab-search" class="hidden">
     <section class="card">
-      <h2>Bills</h2>
+      <h2>Find a car</h2>
       <div class="search"><input class="field" id="q" maxlength="15" placeholder="Car number" autocomplete="off" autocapitalize="characters" enterkeyhint="search"><button class="btn btn-soft" id="btnSearch" type="button">Search</button></div>
       <div class="list" id="searchList" style="margin-top:14px"></div>
     </section>
@@ -123,9 +122,9 @@
 </div>
 
 <nav aria-label="Sections">
-  <button type="button" class="on" data-tab="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1Z"/></svg>Home<span class="badge hidden" id="pendBadge"></span></button>
-  <button type="button" data-tab="new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>New bill</button>
-  <button type="button" data-tab="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>Bills</button>
+  <button type="button" class="on" data-tab="new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>New bill</button>
+  <button type="button" data-tab="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Today<span class="badge hidden" id="pendBadge"></span></button>
+  <button type="button" data-tab="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>Search</button>
   <button type="button" data-link="admin.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Admin</button>
 </nav>
 
