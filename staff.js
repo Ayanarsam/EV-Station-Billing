@@ -318,7 +318,8 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePhoto
 /* ---------- lists ---------- */
 function itemEl(r, opts = {}) {
   const pay = h('span', { class: 'chip' + (r.payment === 'Cash' ? ' cash' : ''), text: r.payment });
-  const right = h('div', { class: 'right' }, opts.pending ? h('span', { class: 'chip wait', text: 'Waiting' }) : pay);
+  const state = opts.pending ? (r.error ? ['fail', '! Failed'] : ['wait', '● Pending']) : ['done', '✓ Synced'];
+  const right = h('div', { class: 'right' }, pay, h('span', { class: 'chip ' + state[0], text: state[1] }));
   const meta = h('div', { class: 'meta', text: `${opts.withDate ? r.date + ' · ' : ''}${r.time} · ${fmtUnits(r.units)} kWh${r.bill && !opts.pending ? ' · ' + r.bill : ''}` });
   const link = r.photo ? h('a', { href: r.photo, target: '_blank', rel: 'noopener', text: 'Meter photo' }) : null;
   if (link && r.photoId && config.privatePhotos) link.addEventListener('click', (e) => { e.preventDefault(); showPhoto(r); });
@@ -385,6 +386,8 @@ document.querySelector('nav').addEventListener('click', (e) => {
   window.scrollTo({ top: 0 });
 });
 
+$('btnHomeNew').addEventListener('click', () => { document.querySelector('nav button[data-tab=new]').click(); $('car').focus(); });
+
 /* ---------- change the price (owner PIN checked by the Sheet) ---------- */
 function openPrice() {
   if (!connected()) { checkSetup(); toast('Enter the station key first.'); return; }
@@ -442,9 +445,10 @@ $('btnSaveUrl').addEventListener('click', async () => {
   try {
     const r = await api('GET', { action: 'config' });
     if (!r.ok) throw new Error(r.error === 'Not allowed' ? 'That key is not correct.' : (r.error || 'refused'));
-    $('keyInput').value = ''; config = { ...r.config, station: STATION }; store.set('config', config); showConfig(); checkSetup(); toast('Connected to ' + STATION); flush();
+    $('keyInput').value = ''; loadToday(); config = { ...r.config, station: STATION }; store.set('config', config); showConfig(); checkSetup(); toast('Connected to ' + STATION); flush();
   } catch (e) { store.set('key', ''); m.textContent = e.network ? 'Could not reach the Sheet. Check the internet and try again.' : e.message; m.classList.remove('hidden'); }
 });
 
 setNet(); showConfig(); checkSetup(); updatePending();
+loadToday();   // Home is the first screen
 if (connected()) { loadConfig(); flush(); }

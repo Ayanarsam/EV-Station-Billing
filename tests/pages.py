@@ -40,7 +40,7 @@ async def main():
         async def fill(pg,car='XYZ9'):
             await pg.fill('#car',car);await pg.fill('#units','5');await pg.set_input_files('#photoInput','m.jpg');await pg.wait_for_selector('#preview:not(.hidden)')
         cx,pg=await page(390,844)
-        await pg.goto(B+'index.html');await fill(pg)
+        await pg.goto(B+'index.html');await pg.click('#btnHomeNew');await fill(pg)
         MODE['post']='ok';await pg.click('#btnSave');await pg.wait_for_selector('#veil:not(.hidden)')
         ok('normal save',await pg.inner_text('#rTitle')=='Bill saved' and await pg.evaluate("obAll().then(a=>a.length)")==0)
         await pg.click('#btnNext');await pg.wait_for_timeout(800);await fill(pg,'AAA1');MODE['post']='busy';MODE['posts']=[];await pg.click('#btnSave');await pg.wait_for_selector('#veil:not(.hidden)')
