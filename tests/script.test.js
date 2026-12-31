@@ -25,4 +25,19 @@ r=s.x.makePhotosPrivate();ok('makePhotosPrivate',s.files.every(f=>f.a==='P')&&/3
 s=load();s.bill({});r=s.tabs.Bills.rows.at(-1);ok('new photo not shared, no preview',r[11]==='');
 ok('edit amount still works',s.post({action:'editAmount',pin:'1234',bill:'EV-00001',car:'ABC123',amount:450}).ok);ok('delete sale still works',s.post({action:'deleteSale',pin:'1234',bill:'EV-00001',car:'ABC123'}).ok);
 ok('expense save/list',s.post({action:'saveExpense',pin:'1234',expense:{id:'exp-000001',date:'2026-12-28',type:'salary',name:'Ali',amount:5}}).ok&&s.post({action:'listExpenses',pin:'1234'}).expenses.length===1);
+// personal staff codes
+s=load();s.bill({});ok('before staff codes, shared key works',s.tabs.Bills.rows.length===2);
+s.x.setupStaff();s.tabs.Staff.rows.push(['Ali'],['Bilal']);ok('setupStaff writes codes',/^2 new/.test(s.x.setupStaff()),s.tabs.Staff.rows);
+const [ali,bilal]=[s.tabs.Staff.rows[1][1],s.tabs.Staff.rows[2][1]];ok('codes differ and are long',ali!==bilal&&ali.length===10,[ali,bilal]);
+ok('running it again keeps codes',/Type staff/.test(s.x.setupStaff())&&s.tabs.Staff.rows[1][1]===ali);
+let dv={device:'device-aaaa-1111'};r=s.bill({key:ali.toUpperCase(),staff:'Someone else'});ok('staff code saves bill under its own name',r.ok&&r.row.staff==='Ali',r);
+ok('staff code can read today',s.get({...dv,key:ali,action:'today'}).ok);
+ok('staff code can change price with price PIN',s.post({...dv,key:ali,action:'setRate',rate:110,pin:'1234'}).ok&&s.tabs['Price History'].rows.at(-1)[2]==='Ali');
+s.tabs.Staff.rows[1][2]='No';ok('switched-off person cannot bill',s.bill({key:ali}).error==='Not allowed');
+ok('switched-off person cannot read',s.get({...dv,key:ali,action:'today'}).error==='Not allowed');
+const tries=JSON.stringify(s.cache);ok('switched-off person cannot open photos or set price',s.post({...dv,key:ali,action:'photo',id:'abcdefghijk1'}).error==='Not allowed'&&s.post({...dv,key:ali,action:'setRate',rate:5,pin:'1234'}).error==='Not allowed');
+ok('and does not use up PIN attempts',JSON.stringify(s.cache)===tries,s.cache);
+ok('others keep working',s.bill({key:bilal}).ok&&s.bill({}).ok);
+s.tabs.Settings.rows[5][1]='Off';ok('shared key can be turned off',s.bill({}).error==='Not allowed'&&s.get({...dv,key:s.key,action:'today'}).error==='Not allowed');
+ok('codes still work, owner unaffected',s.bill({key:bilal}).ok&&s.post({action:'admin',pin:'1234'}).ok&&s.post({action:'setRate',rate:120,pin:'1234',ownerPin:'1234',device:'owner-000001'}).ok);
 console.log(pass,'passed',fail,'failed');process.exit(fail?1:0);

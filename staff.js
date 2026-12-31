@@ -437,11 +437,11 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => navigato
 function checkSetup() { $('setupCard').classList.toggle('hidden', connected()); }
 $('btnSaveUrl').addEventListener('click', async () => {
   const k = $('keyInput').value.trim(), m = $('setupMsg');
-  if (k.length < 8) { m.textContent = 'Enter the full station key.'; m.classList.remove('hidden'); return; }
+  if (k.length < 8) { m.textContent = 'Enter the full code.'; m.classList.remove('hidden'); return; }
   store.set('key', k); m.classList.add('hidden');
   try {
     const r = await api('GET', { action: 'config' });
-    if (!r.ok) throw new Error(r.error === 'Not allowed' ? 'That key is not correct.' : (r.error || 'refused'));
+    if (!r.ok) throw new Error(r.error === 'Not allowed' ? 'That code is not correct.' : (r.error || 'refused'));
     $('keyInput').value = ''; config = { ...r.config, station: STATION }; store.set('config', config); showConfig(); checkSetup(); toast('Connected to ' + STATION); flush();
   } catch (e) { store.set('key', ''); m.textContent = e.network ? 'Could not reach the Sheet. Check the internet and try again.' : e.message; m.classList.remove('hidden'); }
 });
