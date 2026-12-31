@@ -2,7 +2,7 @@
 
 | Command | What it checks |
 |---|---|
-| `node tests/script.test.js` | Backend rules: prices, PINs, staff codes, blocked phones, photos, formulas in cells |
+| `node tests/script.test.js` | Backend rules: prices, PINs, blocked phones, photos, formulas in cells |
 | `node tests/scale.test.js` | Search, today and admin give right answers on 20,000 bills without reading the whole Sheet |
 | `python3 tests/pages.py` | Billing page and owner portal in a headless browser, with a pretend Sheet |
 | `python3 tests/offline.py` | The app opens with no internet and picks up new code |
