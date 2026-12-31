@@ -1,7 +1,7 @@
 /* EV Station Billing: keeps the app on the phone so it opens fast, even with no internet.
    Bills themselves are never cached here; they go straight to the Google Sheet. */
-const CACHE = 'ev-billing-v36';
-const SHELL = ['./', './index.html', './admin.html', './app.css', './boot.js', './common.js', './staff.js', './admin.js', './a11y.js', './dock.js', './manifest.webmanifest', './icon-192-v2.png', './icon-512-v2.png', './apple-touch-icon-v2.png', './logo-v2.png'];
+const CACHE = 'ev-billing-v37';
+const SHELL = ['./', './index.html', './admin.html', './app.css', './boot.js', './common.js', './staff.js', './admin.js', './admin-sales.js', './admin-expenses.js', './admin-actions.js', './admin-reports.js', './admin-unlock.js', './a11y.js', './dock.js', './manifest.webmanifest', './icon-192-v2.png', './icon-512-v2.png', './apple-touch-icon-v2.png', './logo-v2.png'];
 /* some hosts send admin.html on to /admin; a saved copy must not remember that it was redirected, or it will not open offline */
 const plain = async (r) => r.redirected ? new Response(await r.blob(), { status: r.status, headers: r.headers }) : r;
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(async (u) => { const r = await fetch(u, { cache: 'reload' }); if (!r.ok) throw new Error(u); await c.put(u, await plain(r)); })))); });   // a half-saved copy never replaces the old one
